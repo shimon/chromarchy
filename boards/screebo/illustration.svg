@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" role="img" aria-label="Illustration of a 14-inch 16:10 clamshell laptop (screebo)">
+  <defs>
+    <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c3e57"/><stop offset="1" stop-color="#16202d"/>
+    </linearGradient>
+    <linearGradient id="alu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9afb7"/><stop offset="1" stop-color="#8c929a"/>
+    </linearGradient>
+  </defs>
+  <!-- lid: 3:2 panel, thin bezels -->
+  <rect x="100" y="46" width="280" height="167" rx="9" fill="#9aa0a8" stroke="#8a8f96" stroke-width="1.5"/>
+  <rect x="108" y="54" width="264" height="152" rx="3" fill="url(#scr)"/>
+  <circle cx="240" cy="50" r="1.8" fill="#4a4f55"/>
+  <!-- base -->
+  <polygon points="100,214 380,214 430,298 50,298" fill="url(#alu)" stroke="#8a8f96" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="126,224 354,224 384,266 96,266" fill="#2e3238" opacity="0.88"/>
+  <g stroke="#4b5058" stroke-width="0.8">
+    <line x1="121" y1="232.5" x2="359" y2="232.5"/><line x1="115" y1="241" x2="365" y2="241"/>
+    <line x1="109" y1="249.5" x2="371" y2="249.5"/><line x1="103" y1="258" x2="377" y2="258"/>
+  </g>
+  <polygon points="196,272 284,272 290,292 190,292" fill="#d6d9dd" stroke="#9ea3a9" stroke-width="1"/>
+  <!-- fingerprint reader -->
+  <rect x="356" y="272" width="16" height="10" rx="2" fill="#9ea3a9"/>
+  <polygon points="56,298 424,298 420,306 60,306" fill="#7a8088"/>
+</svg>

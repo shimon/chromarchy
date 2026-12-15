@@ -7,6 +7,7 @@ family: hatch
 platform: cml            # Intel Comet Lake (10th gen Core)
 form_factor: convertible
 display: 13.5in 3:2
+tier: value
 firmware:
   mrchromebox_full_rom: true
   mrchromebox_rw_legacy: false

@@ -1,0 +1,33 @@
+# Copy to reports/<board>/<yyyy-mm-dd>-<random>.yaml and fill in. Delete lines you can't fill.
+# Leave out serial numbers, MAC addresses, hostnames and names.
+schema: 1
+board: jinlon                     # cat /sys/class/dmi/id/product_name, lowercased
+submitted: 2026-12-31
+system:
+  model: HP Elite c1030 Chromebook
+  cpu: Intel Core i5-10310U       # grep -m1 'model name' /proc/cpuinfo
+  ram_gb: 16
+  storage: 256 GB NVMe
+  firmware: MrChromebox-2603.2    # cat /sys/class/dmi/id/bios_version
+software:
+  kernel: 7.2.1-arch1-1           # uname -r
+  omarchy: 4.1.0                  # omarchy-version
+  chromarchy: none
+components:                       # whatever you know: audio codec, camera sensor, Wi-Fi card...
+  wifi: Intel AX201
+features:                         # works_out_of_box | fixed_by_chromarchy | fixed_by_hacking | broken | not_present | not_tested
+  display:      { status: works_out_of_box }
+  keyboard:     { status: works_out_of_box }
+  touchpad:     { status: works_out_of_box }
+  wifi:         { status: works_out_of_box }
+  speakers:     { status: broken, notes: "Dummy Output only" }
+  headphones:   { status: not_tested }
+  microphone:   { status: not_tested }
+  suspend:      { status: works_out_of_box }
+  gpu_video:    { status: not_tested }
+  bluetooth:    { status: works_out_of_box }
+  camera:       { status: not_tested }
+  fingerprint:  { status: broken }
+unit_notes: ""
+notes: |
+  Anything else: how daily use feels, battery life, quirks.

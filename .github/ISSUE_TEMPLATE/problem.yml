@@ -1,0 +1,16 @@
+name: Something doesn't work on my Chromebook
+description: A feature is broken and Chromarchy doesn't fix it
+labels: [problem]
+body:
+  - type: input
+    id: board
+    attributes: {label: Board name, description: "cat /sys/class/dmi/id/product_name", placeholder: screebo}
+    validations: {required: true}
+  - type: input
+    id: feature
+    attributes: {label: Feature, placeholder: "speakers, camera, suspend..."}
+    validations: {required: true}
+  - type: textarea
+    id: details
+    attributes: {label: What happens, description: "What you tried, versions (uname -r, omarchy-version), relevant logs."}
+    validations: {required: true}

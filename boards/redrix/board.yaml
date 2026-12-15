@@ -1,0 +1,21 @@
+# Board metadata. Support level is computed from reports/, never set here.
+board: redrix
+names:
+  - HP Elite Dragonfly Chromebook
+family: brya
+platform: adl            # Intel Alder Lake (12th gen Core)
+form_factor: convertible
+display: 13.5in 3:2
+tier: high-end
+firmware:
+  mrchromebox_full_rom: true
+  mrchromebox_rw_legacy: true
+  write_protect: [cr50-suzyq]
+known_issues:
+  - feature: camera
+    status: broken
+    source: https://github.com/chrultrabook/docs/blob/main/devices/os-support.json
+image:
+  file: illustration.svg
+  kind: illustration
+  credit: Chromarchy contributors, MIT

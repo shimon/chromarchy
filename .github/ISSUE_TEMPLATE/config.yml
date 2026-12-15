@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Send a report about your machine
+    url: https://github.com/shimon/chromarchy/blob/main/CONTRIBUTING.md#1-send-a-report-everyone-please
+    about: Reports are pull requests, not issues. Here is how.

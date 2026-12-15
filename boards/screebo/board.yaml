@@ -1,0 +1,17 @@
+# Board metadata. Support level is computed from reports/, never set here.
+board: screebo
+names:
+  - ASUS ExpertBook CX54 Chromebook Plus (CX5403)
+family: rex
+platform: mtl            # Intel Meteor Lake (Core Ultra)
+form_factor: clamshell
+display: 14in 16:10
+tier: high-end
+firmware:
+  mrchromebox_full_rom: true
+  write_protect: [cr50-suzyq]
+known_issues: []
+image:
+  file: illustration.svg
+  kind: illustration
+  credit: Chromarchy contributors, MIT

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chromarchy report",
+  "type": "object",
+  "required": ["schema", "board", "submitted", "system", "software", "features"],
+  "additionalProperties": false,
+  "$defs": {
+    "feature": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["works_out_of_box", "fixed_by_chromarchy", "fixed_by_hacking", "broken", "not_present", "not_tested"]},
+        "fixes": {"type": "array", "items": {"type": "string"}},
+        "notes": {"type": "string"}
+      }
+    }
+  },
+  "properties": {
+    "schema": {"const": 1},
+    "board": {"type": "string", "pattern": "^[a-z0-9]+$"},
+    "submitted": {"type": "string", "format": "date"},
+    "system": {
+      "type": "object",
+      "required": ["model", "cpu"],
+      "properties": {
+        "model": {"type": "string"}, "cpu": {"type": "string"}, "ram_gb": {"type": "number"},
+        "storage": {"type": "string"}, "firmware": {"type": "string"}
+      }
+    },
+    "software": {
+      "type": "object",
+      "required": ["kernel"],
+      "properties": {
+        "kernel": {"type": "string"}, "omarchy": {"type": "string"},
+        "chromarchy": {"type": "string"}, "mesa": {"type": "string"}
+      }
+    },
+    "components": {"type": "object", "additionalProperties": {"type": "string"}},
+    "features": {
+      "type": "object",
+      "propertyNames": {"enum": ["display", "keyboard", "touchpad", "wifi", "speakers", "headphones", "microphone", "suspend", "gpu_video", "bluetooth", "touchscreen", "pen", "camera", "fingerprint", "top_row_keys", "keyboard_backlight", "sd_card", "charge_control", "usb_c_display"]},
+      "additionalProperties": {"$ref": "#/$defs/feature"}
+    },
+    "unit_notes": {"type": "string"},
+    "notes": {"type": "string"}
+  }
+}

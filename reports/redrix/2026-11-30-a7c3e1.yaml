@@ -1,0 +1,34 @@
+# Transcribed from https://github.com/shimon/omarchy-redrix (README, November 2026).
+# Fixes there are not in Chromarchy yet, so they count as fixed_by_hacking.
+schema: 1
+board: redrix
+submitted: 2026-11-30
+system:
+  model: HP Elite Dragonfly Chromebook
+  cpu: Intel Core i5-1245U
+  ram_gb: 16
+  firmware: MrChromebox 2603.2
+software:
+  kernel: "7.2"
+components:
+  audio: sof-rt5682 (RT5682S codec, 4x MAX98390 amps)
+  camera_sensor: OV5675
+  fingerprint: cros_fp (FPC1025)
+  sd_reader: Genesys GL9755
+features:
+  display:      { status: works_out_of_box }
+  keyboard:     { status: works_out_of_box }
+  touchpad:     { status: works_out_of_box }
+  wifi:         { status: works_out_of_box }
+  speakers:     { status: fixed_by_hacking, notes: "chromebook-audio-adl package" }
+  headphones:   { status: fixed_by_hacking, notes: "chromebook-audio-adl package" }
+  microphone:   { status: fixed_by_hacking, notes: "dmic_num=4 via chromebook-audio-adl" }
+  suspend:      { status: works_out_of_box, notes: "s2idle, 99.6% in S0ix" }
+  gpu_video:    { status: fixed_by_hacking, notes: "VA-API flags for Chrome/Chromium" }
+  bluetooth:    { status: works_out_of_box }
+  touchscreen:  { status: works_out_of_box }
+  camera:       { status: fixed_by_hacking, notes: "libcamera, dma-heap rule, OV5675 tuning" }
+  fingerprint:  { status: fixed_by_hacking, notes: "experimental libfprint-crfpmoc" }
+  top_row_keys: { status: fixed_by_hacking, notes: "fullscreen and overview bindings; lock key suspends" }
+  sd_card:      { status: works_out_of_box }
+unit_notes: "Right USB-C port never negotiates USB-PD on this unit; possible unit fault."

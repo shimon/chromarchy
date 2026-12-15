@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chromarchy board",
+  "type": "object",
+  "required": ["board", "names", "family", "platform", "firmware", "image"],
+  "additionalProperties": false,
+  "properties": {
+    "board": {"type": "string", "pattern": "^[a-z0-9]+$"},
+    "names": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "family": {"type": "string"},
+    "platform": {"enum": ["bdw", "byt", "bsw", "skl", "apl", "kbl", "glk", "whl", "cml", "tgl", "jsl", "adl", "adln", "mtl", "st", "pco", "czn", "mdn"]},
+    "form_factor": {"enum": ["clamshell", "convertible", "tablet", "chromebox"]},
+    "display": {"type": "string"},
+    "tier": {"enum": ["high-end", "value", "budget"]},
+    "firmware": {
+      "type": "object",
+      "required": ["mrchromebox_full_rom"],
+      "properties": {
+        "mrchromebox_full_rom": {"type": "boolean"},
+        "mrchromebox_rw_legacy": {"type": "boolean"},
+        "write_protect": {"type": "array", "items": {"enum": ["cr50-suzyq", "cr50-battery", "jumper", "screw", "switch"]}},
+        "write_protect_photo": {"type": "string", "format": "uri"}
+      }
+    },
+    "known_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["feature", "status", "source"],
+        "properties": {
+          "feature": {"type": "string"},
+          "status": {"enum": ["broken", "untested", "partial"]},
+          "source": {"type": "string"}
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "required": ["file", "kind", "credit"],
+      "properties": {
+        "file": {"type": "string"},
+        "kind": {"enum": ["photo", "illustration"]},
+        "credit": {"type": "string"}
+      }
+    }
+  }
+}
