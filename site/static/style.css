@@ -15,7 +15,7 @@ pre { white-space: pre-wrap; word-break: break-all; background: #16161e; border:
 .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
   max-width: 1080px; margin: 0 auto; padding: 20px 24px; }
 .brand { font-family: var(--mono); font-weight: 700; font-size: 20px; color: var(--head); text-decoration: none; }
-.brand::before { content: "\276F  "; color: var(--accent); }
+.brand img { display: block; height: 32px; width: auto; }
 nav a { margin-left: 20px; color: var(--muted); text-decoration: none; }
 nav a:hover { color: var(--head); }
 .hero { padding: 56px 0 24px; }

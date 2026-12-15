@@ -1,3 +1,5 @@
+<img src="site/static/chromarchy-lockup.svg" alt="Chromarchy" width="480">
+
 # Chromarchy
 
 **Great laptops, cheap.** Chromarchy makes Omarchy Linux work well on Chromebooks.
@@ -39,6 +41,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | `reports/<board>/` | Owner reports, one YAML file each ([template](reports/TEMPLATE.yaml)) |
 | `schemas/` | JSON Schemas that CI validates boards and reports against |
 | `site/` | Static site generator; GitHub Pages deploys it on every push to `main` |
+| `docs/` | Design record ([design.md](docs/design.md)); not published on the site |
+| `tools/make-logo.py` | Generates the logo SVGs |
 | `AGENTS.md` | Instructions for coding agents doing "the chromarchy thing" |
 
 ## Credits

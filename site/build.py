@@ -95,9 +95,10 @@ def page(title, body, depth, desc="Make Omarchy Linux work well on your Chromebo
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
 <link rel="stylesheet" href="{up}static/style.css">
+<link rel="icon" href="{up}static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-<header class="top"><a class="brand" href="{up}index.html">chromarchy</a>
+<header class="top"><a class="brand" href="{up}index.html"><img src="{up}static/chromarchy-lockup.svg" alt="Chromarchy" height="32"></a>
 <nav><a href="{up}index.html#how">How it works</a><a href="{up}index.html#gallery">Gallery</a>
 <a href="{up}contribute/index.html">Contribute</a><a href="{REPO}">GitHub</a></nav></header>
 <main>{body}</main>
