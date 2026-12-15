@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" role="img" aria-label="Illustration of an 11.6-inch rugged convertible education laptop (drawcia)">
+  <defs>
+    <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c3e57"/><stop offset="1" stop-color="#16202d"/>
+    </linearGradient>
+  </defs>
+  <!-- lid: 16:9 panel, thick bezels, rubber bumper -->
+  <rect x="124" y="58" width="232" height="154" rx="16" fill="#2a2d31"/>
+  <rect x="130" y="64" width="220" height="142" rx="12" fill="#3d4147" stroke="#24272b" stroke-width="1.5"/>
+  <rect x="144" y="80" width="192" height="108" rx="2" fill="url(#scr)"/>
+  <circle cx="240" cy="72" r="2" fill="#1b1d20"/>
+  <!-- 360-degree hinges -->
+  <rect x="160" y="208" width="34" height="9" rx="4" fill="#1f2124"/>
+  <rect x="286" y="208" width="34" height="9" rx="4" fill="#1f2124"/>
+  <!-- base with bumper -->
+  <polygon points="120,214 360,214 410,296 70,296" fill="#2a2d31" stroke-linejoin="round"/>
+  <polygon points="126,218 354,218 400,290 80,290" fill="#45494f"/>
+  <polygon points="138,226 342,226 370,262 110,262" fill="#202326"/>
+  <g stroke="#3a3e44" stroke-width="0.9">
+    <line x1="133" y1="235" x2="347" y2="235"/><line x1="126" y1="244" x2="354" y2="244"/><line x1="119" y1="253" x2="361" y2="253"/>
+  </g>
+  <polygon points="200,267 280,267 286,284 194,284" fill="#585d64" stroke="#2f3237" stroke-width="1"/>
+  <polygon points="70,296 410,296 404,306 76,306" fill="#1d1f22"/>
+</svg>

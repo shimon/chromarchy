@@ -1,0 +1,21 @@
+# Board metadata. Support level is computed from reports/, never set here.
+board: jinlon
+names:
+  - HP Elite c1030 Chromebook
+  - HP Chromebook x360 13c-ca0
+family: hatch
+platform: cml            # Intel Comet Lake (10th gen Core)
+form_factor: convertible
+display: 13.5in 3:2
+firmware:
+  mrchromebox_full_rom: true
+  mrchromebox_rw_legacy: false
+  write_protect: [cr50-suzyq, cr50-battery]
+known_issues:            # from public sources, before any Chromarchy report
+  - feature: fingerprint
+    status: broken
+    source: https://github.com/chrultrabook/docs/blob/main/devices/os-support.json
+image:
+  file: illustration.svg
+  kind: illustration     # replace with an owner photo (CC BY) when one arrives
+  credit: Chromarchy contributors, MIT

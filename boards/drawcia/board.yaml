@@ -1,0 +1,22 @@
+# Board metadata. Support level is computed from reports/, never set here.
+board: drawcia
+names:
+  - HP Chromebook x360 11 G4 EE
+  - HP Fortis x360 11 G3 J Chromebook
+family: dedede
+platform: jsl            # Intel Jasper Lake (Celeron N4500 / Pentium Silver N6000 class)
+form_factor: convertible
+display: 11.6in 16:9
+firmware:
+  mrchromebox_full_rom: true
+  mrchromebox_rw_legacy: true
+  write_protect: [cr50-suzyq, jumper]
+  write_protect_photo: https://docs.chrultrabook.com/images/wp/Drawcia_wp.jpg
+known_issues:
+  - feature: camera
+    status: untested
+    source: https://github.com/chrultrabook/docs/blob/main/devices/os-support.json
+image:
+  file: illustration.svg
+  kind: illustration
+  credit: Chromarchy contributors, MIT
