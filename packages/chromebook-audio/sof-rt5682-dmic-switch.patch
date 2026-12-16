@@ -1,0 +1,40 @@
+--- a/ucm2/conf.d/sof-rt5682/HiFi.conf	2026-12-16 02:38:53.059337712 +0000
++++ b/ucm2/conf.d/sof-rt5682/HiFi.conf	2026-12-16 02:38:53.061090466 +0000
+@@ -106,6 +106,18 @@
+ SectionDevice."Mic1" {
+ 	Comment "Internal Microphone 1"
+ 
++	# Chromarchy: Meteor Lake (IPC4) topologies add a 'Dmic0 Capture Switch'
++	# that starts off, so the built-in mics record silence (seen on screebo).
++	If.dmic_switch {
++		Condition {
++			Type ControlExists
++			Control "name='Dmic0 Capture Switch'"
++		}
++		True.EnableSequence [
++			cset "name='Dmic0 Capture Switch' on"
++		]
++	}
++
+ 	Value {
+ 		CapturePriority 100
+ 		CapturePCM "hw:${CardId},${var:dmicpcm}"
+@@ -127,6 +139,18 @@
+ SectionDevice."Mic2" {
+     Comment "Internal Microphone 2"
+ 
++	# Chromarchy: Meteor Lake (IPC4) topologies add a 'Dmic0 Capture Switch'
++	# that starts off, so the built-in mics record silence (seen on screebo).
++	If.dmic_switch {
++		Condition {
++			Type ControlExists
++			Control "name='Dmic0 Capture Switch'"
++		}
++		True.EnableSequence [
++			cset "name='Dmic0 Capture Switch' on"
++		]
++	}
++
+     Value {
+         CapturePriority 100
+         CapturePCM "hw:${CardId},${var:dmicpcm}"

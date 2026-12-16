@@ -10,7 +10,9 @@ their licences under `/usr/share/licenses/<package>/`.
 | [WeirdTreeThing/chromebook-linux-audio](https://github.com/WeirdTreeThing/chromebook-linux-audio) | `84b700e271145df82ae71d0497af11705a2bb166` | BSD-3-Clause | `conf/common/51-*.conf` (WirePlumber), `conf/sof/adl-sof.conf` and `conf/sof/snd-sof.conf` (modprobe), and the downstream SOF topologies `blobs/adl/sof-adl-rt1019-rt5682.tplg`, `blobs/mtl/sof-mtl-rt5650.tplg`, `blobs/mtl/sof-mtl-rt1019-rt5682.tplg` (installed under `/usr/lib/firmware/updates/`) |
 
 The MAX98357A speaker guard (`packages/chromebook-speaker-guard`) carries the one-line rule from
-chromebook-linux-audio's `conf/avs/avs-max98357a.conf`. The platform detection table and ACPI codec IDs in
+chromebook-linux-audio's `conf/avs/avs-max98357a.conf`. `packages/chromebook-audio/sof-rt5682-dmic-switch.patch`
+is Chromarchy's own change to alsa-ucm-conf-cros's `sof-rt5682` profile (it turns on the Meteor Lake
+`Dmic0 Capture Switch` when the internal mics are used); the patched file stays under BSD-3-Clause. The platform detection table and ACPI codec IDs in
 `lib/identify.sh` follow chromebook-linux-audio's `setup-audio`.
 
 All of this audio work is WeirdTreeThing's. His tools do not support Omarchy, so please report Omarchy audio problems
