@@ -396,7 +396,7 @@ if (( RC == 0 )) && [[ -f $KL ]]; then
     pass "keys: keyd config written"
     grep -qx 'k:0001:0001' "$KD" && pass "keys: keyd grabs only the built-in keyboard" || fail "keys: keyd ids" "$(cat "$KD")"
     grep -qx 'leftmeta = layer(control)' "$KD" && grep -qx 'leftcontrol = layer(fkeys)' "$KD" &&
-      grep -qx 'rightalt = layer(fkeys)' "$KD" && grep -qx 'rightcontrol = f20' "$KD" &&
+      grep -qx 'rightalt = layer(fkeys)' "$KD" && grep -qx 'rightcontrol = f19' "$KD" &&
       pass "keys: keyd swaps launcher, Ctrl, Alt and Right Ctrl" || fail "keys: keyd swaps" "$(cat "$KD")"
     grep -qx 'back = f1' "$KD" && grep -qx 'volumeup = f10' "$KD" && grep -qx 'refresh = C-A-f2' "$KD" &&
       pass "keys: F-keys and console switching on the top row" || fail "keys: F-key layer" "$(cat "$KD")"
@@ -432,11 +432,11 @@ assert(d.name == "keyd-virtual-keyboard", d.name)
 assert(d.kb_layout == "us,ru", d.kb_layout)
 assert(d.kb_options == "grp:alts_toggle", d.kb_options)
 assert(o.binds["XF86FullScreen"] and o.binds["XF86LaunchA"] and o.binds["XF86SelectiveScreenshot"], "top-row binds")
-assert(o.binds["F20"], "F20 listed in the keybindings menu")
+assert(o.binds["code:197"], "push-to-talk listed in the keybindings menu")
 local key = assert(hl.handlers["input.keyboard.key"], "no key handler")[1]
-key(198, 0, 1); key(38, 0, 1); key(38, 0, 0); key(198, 0, 2); key(198, 0, 0)
+key(197, 0, 1); key(38, 0, 1); key(38, 0, 0); key(197, 0, 2); key(197, 0, 0)
 assert(table.concat(hl.ran, ";") == "omarchy-dictation start;omarchy-dictation stop", table.concat(hl.ran, ";"))
-key(198, 0, 1); hl.handlers["config.unload"][1]()
+key(197, 0, 1); hl.handlers["config.unload"][1]()
 assert(hl.ran[4] == "omarchy-dictation stop", "reload mid-hold must stop dictation")
 print("ok")
 EOF
@@ -450,7 +450,7 @@ else
 fi
 
 run_cli screebo keys off ralt-super rctrl-dictation
-grep -q 'F20' "$KL" || grep -q 'rightalt\|rightcontrol' "$KD" && fail "keys: off left tweaks in place" || pass "keys: tweaks turned off"
+grep -q 'code:197' "$KL" || grep -q 'rightalt\|rightcontrol' "$KD" && fail "keys: off left tweaks in place" || pass "keys: tweaks turned off"
 run_cli screebo keys default
 grep -q '^-- tweaks: *$' "$KL" && grep -q XF86FullScreen "$KL" && grep -qx 'leftmeta = layer(fkeys)' "$KD" &&
   pass "keys: default map has top-row binds, F-keys and no tweaks" || fail "keys: default map" "$(head -20 "$KL"; cat "$KD")"

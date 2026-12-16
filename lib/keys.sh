@@ -80,7 +80,7 @@ declare -A KEYS_PHYS=(
   [232]="Brightness down" [233]="Brightness up" [236]="Keyboard light on/off"
   [237]="Keyboard light down" [238]="Keyboard light up" [641]="Privacy screen"
   [121]="Mute" [122]="Volume down" [123]="Volume up" [256]="Microphone mute"
-  [124]="Power" [150]="Lock" [605]="Quick Insert" [198]="F20 (push-to-talk)"
+  [124]="Power" [150]="Lock" [605]="Quick Insert" [197]="F19 (Right Ctrl push-to-talk)"
   [67]="F1" [68]="F2" [69]="F3" [70]="F4" [71]="F5" [72]="F6" [73]="F7" [74]="F8" [75]="F9" [76]="F10"
   [111]="Up" [116]="Down" [113]="Left" [114]="Right" [119]="Delete"
 )
@@ -349,7 +349,7 @@ leftmeta = $launcher
 EOF
   [[ " $* " == *" lctrl-super "* ]] && echo "leftcontrol = layer(fkeys)"
   [[ " $* " == *" ralt-super "* ]] && echo "rightalt = layer(fkeys)"
-  [[ " $* " == *" rctrl-dictation "* ]] && echo "rightcontrol = f20"
+  [[ " $* " == *" rctrl-dictation "* ]] && echo "rightcontrol = f19"
   cat <<EOF
 
 # Super, plus F-keys on the top row.
@@ -472,14 +472,14 @@ LUA
   if [[ " $* " == *" rctrl-dictation "* ]]; then
     cat <<'LUA'
 
--- Right Ctrl (keyd sends F20, XKB key code 198): hold to dictate with Omarchy's
+-- Right Ctrl (keyd sends F19, XKB key code 197; F20 would type MicMute): hold to dictate with Omarchy's
 -- dictation backend. Followed through the key event rather than a press/release
 -- binding, because Hyprland skips a release binding when another key or a mouse
 -- button is released during the hold, which would leave the recording running.
 if o.dictation_installed and o.dictation_installed() then
   local held = false
   hl.on("input.keyboard.key", function(code, _, state)
-    if code ~= 198 then return end
+    if code ~= 197 then return end
     if state == 1 and not held then
       held = true
       hl.exec_cmd("omarchy-dictation start")
@@ -492,8 +492,8 @@ if o.dictation_installed and o.dictation_installed() then
   hl.on("config.unload", function()
     if held then hl.exec_cmd("omarchy-dictation stop") end
   end)
-  -- Keep F20 away from apps, and list it in Omarchy's keybindings menu.
-  o.bind("F20", "Push-to-talk dictation (hold Right Ctrl)", function() end)
+  -- Keep the key away from apps, and list it in Omarchy's keybindings menu.
+  o.bind("code:197", "Push-to-talk dictation (hold Right Ctrl)", function() end)
 end
 LUA
   fi
@@ -657,6 +657,11 @@ end'
   local r
   r=$(hyprctl eval "$lua" 2>&1)
   [[ $r == *ok* ]] || { rm -f "$log"; die "Hyprland refused the key listener: $r"; }
+  # A Hyprland reload starts a fresh Lua state without the listener: put it back.
+  keys_test_rehook() {
+    [[ $(hyprctl repl 'tostring(chromarchy_keytest)' 2>/dev/null) == *chromarchy-keytest* ]] ||
+      hyprctl eval "$lua" >/dev/null 2>&1
+  }
 
   local stty_saved="" tail_pid=""
   if [[ -t 0 ]]; then stty_saved=$(stty -g); stty -echo -icanon; fi
@@ -670,7 +675,8 @@ end'
   trap 'keys_test_stop; say ""; exit 0' INT TERM
 
   head1 "Key test: press keys to see what they do. Press Esc twice to stop."
-  say "Keys still do their job while you test, so skip Power and Lock."
+  say "It sees keys typed in every window until you stop it, and keys still do their job,"
+  say "so skip Power and Lock."
   if keys_keyd_configured && keys_keyd_running; then
     say "keyd remaps this keyboard, so keys show as what keyd sends (Launcher as Ctrl shows as Left Ctrl)."
   fi
@@ -678,9 +684,15 @@ end'
   printf '%s%-20s %-22s %s%s\n' "$C_D" "Key" "Types" "Does" "$C_N"
   exec {fd}< <(tail -n0 -F "$log" 2>/dev/null)
   tail_pid=$!
+  local idle=0
+  declare -A LAST=()
   while :; do
     if read -r -t 0.2 -u "$fd" line; then
+      idle=0
       code=${line%% *} state=${line##* }
+      # Report each press once, however many events it comes with.
+      if [[ $state == 1 && ${LAST[$code]:-0} == 1 ]]; then continue; fi
+      LAST[$code]=$state
       sym=${SYM[$code]:-}
       bit=0
       case $sym in
@@ -719,6 +731,7 @@ end'
         last_esc=$now
       fi
     fi
+    if (( ++idle % 10 == 0 )); then keys_test_rehook; fi
     # Swallow what the terminal received, so the test does not type into the shell.
     while read -r -s -t 0.01 -n 64 _ 2>/dev/null; do :; done
   done
