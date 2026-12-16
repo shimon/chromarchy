@@ -15,6 +15,6 @@
   "verified_on": [
     "redrix"
   ],
-  "description": "Loads the default map of `chromarchy keys`: binds the top-row Fullscreen key to full screen, Overview to the app launcher (Shift+Overview: Omarchy menu) and the selective-screenshot key to a screenshot, in a generated ~/.config/hypr/chromarchy-keys.lua loaded by one line in hyprland.lua. Optional tweaks (launcher as Ctrl, Left Ctrl and Right Alt as Super, Right Ctrl as push-to-talk) are turned on with `chromarchy keys`. Rolls back if Hyprland reports a config error.",
+  "description": "Loads the default map of `chromarchy keys`. Hyprland (a generated ~/.config/hypr/chromarchy-keys.lua, loaded by one line in hyprland.lua): the Fullscreen key goes full screen, Overview opens the app launcher (Shift+Overview: Omarchy menu), a selective-screenshot key takes a screenshot. keyd, installed only after the owner agrees (/etc/keyd/chromarchy.conf, built-in keyboard only): Super + top row gives F1-F10 and Super + Alt + top row gives Ctrl+Alt+F1... for switching text consoles. Without keyd only the Hyprland part is applied. Optional tweaks are turned on with `chromarchy keys`. Rolls back if Hyprland reports a config error.",
   "credits": []
 }

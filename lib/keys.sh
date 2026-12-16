@@ -2,18 +2,23 @@
 # shellcheck disable=SC2034
 # chromarchy keys: show, test and tweak the Chromebook keyboard.
 #
-# Everything lives in the owner's Hyprland config, so no root and no daemon:
-#   ~/.config/hypr/chromarchy-keys.lua   generated; top-row bindings and tweaks
-#   ~/.config/xkb/symbols/chromarchy     the tweaks' key definitions (XKB)
-#   one marked line at the end of ~/.config/hypr/hyprland.lua that loads the
-#   Lua file only if it exists, so a config shared with other machines is safe.
-# Tweaks apply only to the built-in keyboard (a per-device Hyprland setting),
-# so external keyboards keep their normal layout.
+# Two layers, each doing what it is good at:
+#   keyd (/etc/keyd/chromarchy.conf) decides what key you pressed, everywhere:
+#     desktop, text consoles and login screens. It gives the top row F-keys
+#     (Super + top row) and console switching (Super + Alt + top row = Ctrl +
+#     Alt + F1...), and does the modifier swaps. It only grabs the built-in
+#     keyboard, so external keyboards are untouched.
+#   Hyprland (~/.config/hypr/chromarchy-keys.lua) decides what a key does:
+#     full screen, app launcher, screenshot, push-to-talk. It is loaded by one
+#     marked line at the end of hyprland.lua, only where the file exists, so a
+#     Hyprland config shared with other machines is safe.
 
 KEYS_CFG=${XDG_CONFIG_HOME:-$HOME/.config}
 KEYS_LUA=$KEYS_CFG/hypr/chromarchy-keys.lua
 KEYS_MAIN=$KEYS_CFG/hypr/hyprland.lua
-KEYS_XKB=$KEYS_CFG/xkb/symbols/chromarchy
+KEYS_KEYD_DIR=${CHROMARCHY_KEYD_DIR:-/etc/keyd}
+KEYS_KEYD_CONF=$KEYS_KEYD_DIR/chromarchy.conf
+KEYS_KEYD_DEVICE="keyd-virtual-keyboard"
 KEYS_LOADER_TAG="-- chromarchy keys"
 KEYS_LOADER='do local f = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/hypr/chromarchy-keys.lua"; local h = io.open(f, "r"); if h then h:close(); dofile(f) end end '"$KEYS_LOADER_TAG"
 # Blocks the hypr-top-row-keys fix (and omarchy-redrix) used to append to bindings.lua.
@@ -27,33 +32,25 @@ declare -A KT_TITLE=(
   [ralt-super]="Right Alt acts as Super"
   [rctrl-dictation]="Right Ctrl is push-to-talk dictation (hold to talk)"
 )
-declare -A KT_XKB=(
-  [launcher-ctrl]=launcher_ctrl [lctrl-super]=lctrl_super
-  [ralt-super]=ralt_super [rctrl-dictation]=rctrl_free
-)
-# kb_options (globs) that remap the same key. They are left out on the built-in
-# keyboard while the tweak is on; other keyboards keep them.
-declare -A KT_CONFLICTS=(
-  [launcher-ctrl]="ctrl:swap_lwin_lctl ctrl:swap_lalt_lctl_lwin altwin:* compose:lwin* lv3:lwin_switch* lv3:win_switch*"
-  [lctrl-super]="ctrl:swap_lwin_lctl ctrl:swap_lalt_lctl ctrl:swap_lalt_lctl_lwin ctrl:lctrl_meta ctrl:hyper_capscontrol compose:lctrl*"
-  [ralt-super]="compose:ralt lv3:ralt_* ctrl:swap_ralt_rctl ctrl:ralt_rctrl altwin:*"
-  [rctrl-dictation]="compose:rctrl* lv3:switch ctrl:rctrl_ralt ctrl:swap_ralt_rctl ctrl:swap_rwin_rctl"
-)
+# kb_options that remap the bottom-row modifiers. keyd already decides what
+# those keys are, so they are left out on the keyd keyboard (other keyboards keep them).
+KEYS_MOD_OPTIONS="ctrl:* altwin:* compose:lctrl* compose:rctrl* compose:ralt compose:lwin* compose:rwin* lv3:ralt_* lv3:lwin_switch* lv3:win_switch* lv3:switch"
 
 keys_is_tweak() { [[ -n ${KT_TITLE[$1]:-} ]]; }
 
 # --- Top row ----------------------------------------------------------------------------
-# Vivaldi scan codes (function_row_physmap) -> "label|keysym".
+# Vivaldi scan codes (function_row_physmap) -> "label|keysym|keyd key name".
 declare -A KEYS_VIVALDI=(
-  [EA]="Back|XF86Back" [E9]="Forward|XF86Forward" [E7]="Refresh|XF86Reload"
-  [91]="Fullscreen|XF86FullScreen" [92]="Overview|XF86LaunchA" [93]="Screenshot|Print"
-  [94]="Brightness down|XF86MonBrightnessDown" [95]="Brightness up|XF86MonBrightnessUp"
-  [96]="Privacy screen|XF86PrivacyScreenToggle"
-  [97]="Keyboard light down|XF86KbdBrightnessDown" [98]="Keyboard light up|XF86KbdBrightnessUp"
-  [9E]="Keyboard light on/off|XF86KbdLightOnOff"
-  [90]="Previous track|XF86AudioPrev" [99]="Next track|XF86AudioNext" [9A]="Play/pause|XF86AudioPlay"
-  [9B]="Microphone mute|XF86AudioMicMute"
-  [A0]="Mute|XF86AudioMute" [AE]="Volume down|XF86AudioLowerVolume" [B0]="Volume up|XF86AudioRaiseVolume"
+  [EA]="Back|XF86Back|back" [E9]="Forward|XF86Forward|forward" [E7]="Refresh|XF86Reload|refresh"
+  [91]="Fullscreen|XF86FullScreen|zoom" [92]="Overview|XF86LaunchA|scale" [93]="Screenshot|Print|sysrq"
+  [94]="Brightness down|XF86MonBrightnessDown|brightnessdown" [95]="Brightness up|XF86MonBrightnessUp|brightnessup"
+  [96]="Privacy screen|XF86PrivacyScreenToggle|"
+  [97]="Keyboard light down|XF86KbdBrightnessDown|kbdillumdown" [98]="Keyboard light up|XF86KbdBrightnessUp|kbdillumup"
+  [9E]="Keyboard light on/off|XF86KbdLightOnOff|kbdillumtoggle"
+  [90]="Previous track|XF86AudioPrev|previoussong" [99]="Next track|XF86AudioNext|nextsong"
+  [9A]="Play/pause|XF86AudioPlay|playpause" [9B]="Microphone mute|XF86AudioMicMute|micmute"
+  [A0]="Mute|XF86AudioMute|mute" [AE]="Volume down|XF86AudioLowerVolume|volumedown"
+  [B0]="Volume up|XF86AudioRaiseVolume|volumeup"
 )
 # Laptops without a physmap: the classic Chromebook top row.
 KEYS_CLASSIC_ROW="EA E9 E7 91 92 94 95 A0 AE B0"
@@ -73,17 +70,19 @@ declare -A KEYS_ACTION=(
   [XF86AudioMicMute]="Mute microphone"
 )
 
-# Names for physical keys by XKB key code, for the live test.
+# Names for keys by XKB key code, for the live test. With keyd running these
+# are the keys keyd sends, so a remapped key shows under its new name.
 declare -A KEYS_PHYS=(
   [9]="Esc" [22]="Backspace" [23]="Tab" [36]="Enter" [65]="Space"
-  [133]="Launcher (Search)" [37]="Left Ctrl" [64]="Left Alt" [108]="Right Alt" [105]="Right Ctrl"
+  [133]="Launcher/Super" [134]="Right Super" [37]="Left Ctrl" [64]="Left Alt" [108]="Right Alt" [105]="Right Ctrl"
   [50]="Left Shift" [62]="Right Shift" [166]="Back" [167]="Forward" [181]="Refresh"
   [380]="Fullscreen" [128]="Overview" [107]="Screenshot" [642]="Screenshot"
   [232]="Brightness down" [233]="Brightness up" [236]="Keyboard light on/off"
   [237]="Keyboard light down" [238]="Keyboard light up" [641]="Privacy screen"
   [121]="Mute" [122]="Volume down" [123]="Volume up" [256]="Microphone mute"
-  [124]="Power" [150]="Lock" [605]="Quick Insert"
-  [111]="Up" [116]="Down" [113]="Left" [114]="Right"
+  [124]="Power" [150]="Lock" [605]="Quick Insert" [198]="F20 (push-to-talk)"
+  [67]="F1" [68]="F2" [69]="F3" [70]="F4" [71]="F5" [72]="F6" [73]="F7" [74]="F8" [75]="F9" [76]="F10"
+  [111]="Up" [116]="Down" [113]="Left" [114]="Right" [119]="Delete"
 )
 
 # --- Reading the current state ----------------------------------------------------------
@@ -91,29 +90,33 @@ declare -A KEYS_PHYS=(
 hypr_live() { have hyprctl && [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; }
 
 keys_installed() { [[ -f $KEYS_LUA ]] && grep -qF -- "$KEYS_LOADER_TAG" "$KEYS_MAIN" 2>/dev/null; }
+keys_keyd_configured() { [[ -f $KEYS_KEYD_CONF ]]; }
+keys_keyd_running() { have systemctl && systemctl is-active --quiet keyd 2>/dev/null; }
 
-# Enabled tweaks, one per line, from the generated file's header.
+# Enabled tweaks, one per line, from the generated files' header.
 keys_enabled() {
-  [[ -f $KEYS_LUA ]] || return 0
-  sed -n 's/^-- tweaks: *//p' "$KEYS_LUA" | head -1 | tr ' ' '\n' | sed '/^$/d'
+  local f
+  for f in "$KEYS_LUA" "$KEYS_KEYD_CONF"; do
+    [[ -f $f ]] || continue
+    sed -n 's/^[-#]* tweaks: *//p' "$f" | head -1 | tr ' ' '\n' | sed '/^$/d'
+    return 0
+  done
 }
 keys_on() { keys_enabled | grep -qx -- "$1"; }
 
-# Hyprland's name for the built-in keyboard.
-keys_device() {
-  local n
-  if hypr_live; then
-    n=$(hyprctl devices -j 2>/dev/null | jq -r '.keyboards[]?.name' 2>/dev/null |
-      grep -m1 -E '^(at-translated-set-2-keyboard|cros-ec-keyboard|cros_ec)' || true)
-    [[ -n $n ]] && { echo "$n"; return; }
-  fi
-  n=$(sed -n 's/^N: Name="\(.*\)"$/\1/p' "$R/proc/bus/input/devices" 2>/dev/null |
-    grep -m1 -iE '^(AT Translated Set 2 keyboard|cros-ec-keyboard|cros_ec)' || true)
-  if [[ -n $n ]]; then
-    tr '[:upper:] ' '[:lower:]-' <<<"$n"
-  else
-    echo at-translated-set-2-keyboard
-  fi
+# The built-in keyboard's name in /proc/bus/input/devices and its "vendor:product" id.
+keys_builtin_name() {
+  sed -n 's/^N: Name="\(.*\)"$/\1/p' "$R/proc/bus/input/devices" 2>/dev/null |
+    grep -m1 -iE '^(AT Translated Set 2 keyboard|cros-ec-keyboard|cros_ec)' || true
+}
+keys_builtin_id() {
+  local name id=""
+  name=$(keys_builtin_name)
+  [[ -n $name ]] && id=$(awk -v n="N: Name=\"$name\"" '
+    /^I: / { v = ""; p = ""
+      for (i = 1; i <= NF; i++) { if ($i ~ /^Vendor=/) v = substr($i, 8); if ($i ~ /^Product=/) p = substr($i, 9) } }
+    $0 == n { print v ":" p; exit }' "$R/proc/bus/input/devices")
+  echo "${id:-0001:0001}"
 }
 
 # The top row's scan codes, left to right.
@@ -138,20 +141,17 @@ keys_input_option() {
   printf '%s' "$v"
 }
 
-# kb_options the given tweaks leave out on the built-in keyboard.
-keys_dropped_options() { # keys_dropped_options "<options>" tweak...
-  local opts=$1 o t g; shift
-  local -a out=()
-  IFS=, read -ra all <<<"$opts"
+# The kb_options in "<options>" that remap bottom-row modifiers.
+keys_dropped_options() {
+  local o g
+  local -a all=()
+  IFS=, read -ra all <<<"$1"
   for o in "${all[@]}"; do
-    for t in "$@"; do
-      for g in ${KT_CONFLICTS[$t]}; do
-        # shellcheck disable=SC2053
-        [[ $o == $g ]] && { out+=("$o"); continue 3; }
-      done
+    for g in $KEYS_MOD_OPTIONS; do
+      # shellcheck disable=SC2053
+      [[ $o == $g ]] && { printf '%s\n' "$o"; continue 2; }
     done
   done
-  (( ${#out[@]} )) && printf '%s\n' "${out[@]}"
   return 0
 }
 
@@ -166,29 +166,37 @@ keys_binds_json() {
 # --- The map ---------------------------------------------------------------------------
 
 keys_map_json() {
-  local binds layout options dev installed=false kbl
+  local binds layout options installed=false kbl keyd=none dropped=""
   local -a on=()
   mapfile -t on < <(keys_enabled)
   keys_installed && installed=true
+  if keys_keyd_configured; then
+    keyd=configured
+    keys_keyd_running && keyd=running
+  elif have keyd; then
+    keyd=installed
+  fi
   binds=$(keys_binds_json)
   layout=$(keys_input_option kb_layout)
   options=$(keys_input_option kb_options)
-  dev=$(keys_device)
+  [[ $keyd == configured || $keyd == running ]] && dropped=$(keys_dropped_options "$options")
   kbl=$(compgen -G "$R/sys/class/leds/*kbd_backlight*" | head -1)
 
-  local row="" code entry label sym action pos=0
+  local row="" code entry label sym rest kd action fkey pos=0
   for code in $(keys_physmap); do
     pos=$((pos + 1))
-    entry=${KEYS_VIVALDI[$code]:-"Key $code|"}
-    label=${entry%%|*} sym=${entry#*|}
+    entry=${KEYS_VIVALDI[$code]:-"Key $code||"}
+    label=${entry%%|*} rest=${entry#*|}
+    sym=${rest%%|*} kd=${rest#*|}
     action=${KEYS_ACTION[$sym]:-}
+    fkey=""
+    (( pos <= 12 )) && [[ -n $kd ]] && fkey="F$pos"
     row+=$(jq -nc --argjson pos "$pos" --arg code "$code" --arg label "$label" --arg sym "$sym" \
-      --arg action "$action" '{pos: $pos, code: $code, label: $label, keysym: $sym, action: $action}')$'\n'
+      --arg action "$action" --arg fkey "$fkey" \
+      '{pos: $pos, code: $code, label: $label, keysym: $sym, fkey: $fkey, action: $action}')$'\n'
   done
-  local dropped=""
-  (( ${#on[@]} )) && dropped=$(keys_dropped_options "$options" "${on[@]}")
 
-  jq -n --argjson installed "$installed" --arg device "$dev" \
+  jq -n --argjson installed "$installed" --arg keyd "$keyd" \
     --arg tweaks_on "${on[*]:-}" --arg layout "$layout" --arg options "$options" \
     --arg dropped "$dropped" --arg kbl "${kbl##*/}" --argjson binds "$binds" \
     --argjson live "$(hypr_live && echo true || echo false)" \
@@ -199,14 +207,18 @@ keys_map_json() {
     def bound($sym; $mask):
       [$binds[] | select((.key | ascii_downcase) == ($sym | ascii_downcase) and .modmask == $mask
         and (.release | not))] | first;
-    def ctrl_keys($active): ([if on("launcher-ctrl") then "Launcher" else empty end,
-                     if on("lctrl-super") or ($active | index("compose:lctrl")) then empty else "Left Ctrl" end,
-                     if on("rctrl-dictation") or ($active | index("compose:rctrl")) then empty else "Right Ctrl" end]);
     ($options | split(",") | map(select(. != ""))) as $opts
     | ($dropped | split("\n") | map(select(. != ""))) as $drop
     | ($opts - $drop) as $active
+    | ($keyd == "configured" or $keyd == "running") as $haskeyd
+    | ([if on("launcher-ctrl") then empty else "Launcher" end,
+        if on("lctrl-super") then "Left Ctrl" else empty end,
+        if on("ralt-super") then "Right Alt" else empty end]) as $super
+    | ([if on("launcher-ctrl") then "Launcher" else empty end,
+        if on("lctrl-super") or ($active | index("compose:lctrl")) then empty else "Left Ctrl" end,
+        if on("rctrl-dictation") or ($active | index("compose:rctrl")) then empty else "Right Ctrl" end]) as $ctrl
     | {
-      installed: $installed, live: $live, device: $device,
+      installed: $installed, live: $live, keyd: $keyd,
       tweaks: [$defs[] | . + {on: on(.id)}],
       top_row: [$row[] |
         (if $live then bound(.keysym; 0) else null end) as $b
@@ -223,8 +235,7 @@ keys_map_json() {
             else "Ctrl" end)},
         {key: "Left Alt", acts_as: "Alt"},
         {key: "Right Alt", acts_as: (if on("ralt-super") then "Super"
-            elif ($layout | test("ralt_super")) then "Super (your own XKB symbols)"
-            elif ($layout | test("\\+")) then "Alt, unless your extra XKB symbols (\($layout)) change it"
+            elif ($layout | test("ralt_super")) and ($haskeyd | not) then "Super (your own XKB symbols)"
             elif ($active | index("compose:ralt")) then "Compose (your kb_options)"
             else "Alt; held alone: push-to-talk, if Omarchy dictation is set up" end)},
         {key: "Right Ctrl", acts_as: (if on("rctrl-dictation") then "Push-to-talk dictation (hold to talk)"
@@ -237,9 +248,14 @@ keys_map_json() {
         keyboard: (if $kbl == "" then "This keyboard has no backlight"
           elif ([$row[] | select(.keysym | test("^XF86Kbd"))] | length) > 0 then
             "Keyboard light keys on the top row (also Ctrl + Brightness down / up)"
-          elif (ctrl_keys($active) | length) == 0 then "Ctrl + Brightness down / up, but no key acts as Ctrl"
-          else (ctrl_keys($active) | join(" or ")) + " + Brightness down / up" end)
+          elif ($ctrl | length) == 0 then "Ctrl + Brightness down / up, but no key acts as Ctrl"
+          else ($ctrl | join(" or ")) + " + Brightness down / up" end)
       },
+      fkeys: (if ($haskeyd | not) then "Not set up (needs keyd: chromarchy keys default)"
+              elif ($super | length) == 0 then "None: no key acts as Super"
+              else ($super | join(" or ")) + " + top row = F1, F2, ..." end),
+      consoles: (if ($haskeyd | not) or ($super | length) == 0 then "Alt + Left / Right on a text console only"
+                 else ($super | join(" or ")) + " + Alt + top row = Ctrl + Alt + F1, F2, ... (desktop and consoles)" end),
       settings: {layout: $layout, options: $opts, left_out_on_builtin: $drop}
     }'
 }
@@ -253,48 +269,127 @@ keys_print_map() {
     "",
     "\($B)Screen brightness:\($N)   \(.brightness.screen)",
     "\($B)Keyboard backlight:\($N)  \(.brightness.keyboard)",
+    "\($B)F-keys:\($N)              \(.fkeys)",
+    "\($B)Switch console:\($N)      \(.consoles)",
     "",
     "Bottom row:",
     (.modifiers[] | "  \(.key | . + (" " * (20 - length)))\(.acts_as)"),
     "",
-    "Tweaks (built-in keyboard only):",
+    "Tweaks (built-in keyboard only, through keyd):",
     (.tweaks | to_entries[] | "  \(.key + 1). [\(if .value.on then "x" else " " end)] \(.value.id | . + (" " * (16 - length))) \(.value.title)"),
     (if (.settings.left_out_on_builtin | length) > 0 then
-      "", "Left out on the built-in keyboard (they remap the same keys as a tweak): \(.settings.left_out_on_builtin | join(", "))"
+      "", "Left out on the built-in keyboard, where keyd sets the modifiers: \(.settings.left_out_on_builtin | join(", "))"
      else empty end),
-    (if (.settings.layout | test("\\+")) and ([.tweaks[] | select(.on)] | length) > 0 then
+    (if (.settings.layout | test("\\+")) and (.keyd == "configured" or .keyd == "running") then
       "Your extra XKB symbols in kb_layout (\(.settings.layout)) are left out on the built-in keyboard."
      else empty end),
+    (if .keyd == "configured" then "", "keyd is set up but not running: sudo systemctl enable --now keyd" else empty end),
     (if .installed then empty else "",
-      "Fullscreen and Overview are not bound yet: chromarchy keys default" end),
+      "Not set up yet. Load the default map: chromarchy keys default" end),
     (if .live then empty else "\($D)(Hyprland is not running here, so actions are Omarchy'"'"'s defaults.)\($N)" end)
   ' <<<"$j"
 }
 
-# --- Writing the config --------------------------------------------------------------------
+# --- keyd ------------------------------------------------------------------------------------
+
+# Run as root, except in tests where the keyd directory is a temp dir.
+keys_root() { if [[ -n ${CHROMARCHY_KEYD_DIR:-} ]]; then "$@"; else as_root "$@"; fi; }
+
+keys_keyd_conf() { # keys_keyd_conf tweak...
+  local launcher="layer(fkeys)" code entry kd pos=0 fk="" ca=""
+  [[ " $* " == *" launcher-ctrl "* ]] && launcher="layer(control)"
+  for code in $(keys_physmap); do
+    pos=$((pos + 1))
+    (( pos <= 12 )) || break
+    entry=${KEYS_VIVALDI[$code]:-"||"}
+    kd=${entry##*|}
+    [[ -n $kd ]] || continue
+    fk+="$kd = f$pos"$'\n'
+    ca+="$kd = C-A-f$pos"$'\n'
+  done
+  cat <<EOF
+# Generated by \`chromarchy keys\`. Edits here are overwritten: run \`chromarchy keys\` instead.
+# Undo: chromarchy keys remove. If the keyboard ever stops working, press
+# Backspace + Escape + Enter together: keyd stops and the keyboard is back to normal.
+# tweaks: $*
+
+[ids]
+# The built-in keyboard only; external keyboards are left alone.
+k:$(keys_builtin_id)
+
+[main]
+leftmeta = $launcher
+EOF
+  [[ " $* " == *" lctrl-super "* ]] && echo "leftcontrol = layer(fkeys)"
+  [[ " $* " == *" ralt-super "* ]] && echo "rightalt = layer(fkeys)"
+  [[ " $* " == *" rctrl-dictation "* ]] && echo "rightcontrol = f20"
+  cat <<EOF
+
+# Super, plus F-keys on the top row.
+[fkeys:M]
+${fk}
+# Super + Alt + top row: Ctrl + Alt + F-key, to switch to a text console and back.
+[fkeys+alt]
+${ca}
+EOF
+}
+
+# Install keyd if needed (asks first). Fails when the owner says no.
+keys_keyd_ensure() {
+  have keyd && return 0
+  say "   F-keys, console switching and the key swaps need keyd, a small service that"
+  say "   remaps the built-in keyboard everywhere (desktop and text consoles)."
+  if ask_yn "Install keyd now (sudo pacman -S keyd)?" n; then
+    as_root pacman -S --needed --noconfirm keyd || return 1
+    return 0
+  fi
+  return 1
+}
+
+# Write /etc/keyd/chromarchy.conf and (re)start keyd.
+keys_keyd_write() { # keys_keyd_write tweak...
+  local tmp out
+  tmp=$(mktemp --suffix=.conf)
+  keys_keyd_conf "$@" >"$tmp"
+  # keyd check validates without touching the running keyboard (keyd 2.5+).
+  if out=$(keyd check "$tmp" 2>&1); then :; elif [[ $out == *"nvalid command"* || $out == *sage* ]]; then :; else
+    err "keyd rejected the generated config:"; printf '%s\n' "$out" >&2; rm -f "$tmp"; return 1
+  fi
+  if [[ -f $KEYS_KEYD_CONF ]] && ! cmp -s "$tmp" "$KEYS_KEYD_CONF"; then
+    keys_root cp -p "$KEYS_KEYD_CONF" "$KEYS_KEYD_CONF.chromarchy-bak.$(date +%Y%m%d%H%M%S)"
+  fi
+  keys_root install -Dm644 "$tmp" "$KEYS_KEYD_CONF"
+  rm -f "$tmp"
+  say "   wrote $KEYS_KEYD_CONF"
+  if keys_keyd_running; then
+    keys_root keyd reload >/dev/null 2>&1 || say "   keyd reload failed: sudo keyd reload"
+  else
+    keys_root systemctl enable --now keyd >/dev/null 2>&1 ||
+      say "   keyd is not running yet: sudo systemctl enable --now keyd"
+  fi
+  return 0
+}
+
+keys_keyd_remove() {
+  [[ -f $KEYS_KEYD_CONF ]] || return 0
+  keys_root rm -f "$KEYS_KEYD_CONF"
+  if keys_keyd_running; then keys_root keyd reload >/dev/null 2>&1 || true; fi
+  say "   removed $KEYS_KEYD_CONF (keyd stays installed: sudo pacman -R keyd removes it)"
+}
+
+# --- Hyprland -------------------------------------------------------------------------------
 
 lua_str() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '"%s"' "$s"; }
 
 # glob (altwin:*) -> anchored Lua pattern (^altwin:.*$)
 lua_pattern() { local p=${1//./%.}; p=${p//-/%-}; p=${p//\*/.*}; printf '"^%s$"' "$p"; }
 
-keys_generate_lua() { # keys_generate_lua device tweak...
-  local dev=$1 t g symbols="" drops=""; shift
-  local -A seen=()
-  for t in "$@"; do
-    symbols+="+chromarchy(${KT_XKB[$t]})"
-    for g in ${KT_CONFLICTS[$t]}; do
-      [[ -n ${seen[$g]:-} ]] && continue
-      seen[$g]=1
-      drops+="$(lua_pattern "$g"), "
-    done
-  done
+keys_generate_lua() { # keys_generate_lua with-keyd(0|1) tweak...
+  local keyd=$1 g drops=""; shift
   cat <<LUA
 -- Generated by \`chromarchy keys\`. Edits here are overwritten: run \`chromarchy keys\` instead.
 -- Loaded by the "$KEYS_LOADER_TAG" line at the end of hyprland.lua, after your own files.
 -- tweaks: $*
-
-local keyboard = $(lua_str "$dev")
 
 -- Bind a key, replacing any earlier binding of it (Omarchy may add its own one day).
 local function rebind(keys, description, action, options)
@@ -309,11 +404,13 @@ rebind("SHIFT + XF86LaunchA", "Omarchy menu", { menu = "root" })
 -- Some Chromebooks send "selective screenshot" instead of Print.
 rebind("XF86SelectiveScreenshot", "Screenshot", "omarchy-capture-screenshot")
 LUA
-  (( $# )) || return 0
-  cat <<LUA
+  if (( keyd )); then
+    for g in $KEYS_MOD_OPTIONS; do drops+="$(lua_pattern "$g"), "; done
+    cat <<LUA
 
--- Tweaks, on the built-in keyboard only. Its layout is your own layout plus
--- Chromarchy's key definitions (~/.config/xkb/symbols/chromarchy).
+-- keyd sets the modifiers on the built-in keyboard, which Hyprland sees as
+-- $(lua_str "$KEYS_KEYD_DEVICE"). Your layout and options still apply there, except
+-- options that remap modifiers and extra symbols on the layout.
 local function setting(name, fallback)
   local ok, value = pcall(hl.get_config, name)
   if ok and type(value) == "string" then return value end
@@ -323,45 +420,34 @@ end
 local layouts = {}
 for layout in (setting("input.kb_layout", "us") .. ","):gmatch("([^,]*),") do
   if layout == "" then layout = "us" end
-  -- Extra symbols on your layout (like "us+custom(x)") are left out here.
-  layouts[#layouts + 1] = (layout:gsub("%+.*\$", "")) .. "$symbols"
+  layouts[#layouts + 1] = (layout:gsub("%+.*\$", ""))
 end
 
--- kb_options that remap the same keys as these tweaks are left out here.
-local conflicting = { ${drops%, } }
+local modifier_options = { ${drops%, } }
 local options = {}
 for option in setting("input.kb_options", ""):gmatch("[^,]+") do
   local keep = true
-  for _, pattern in ipairs(conflicting) do
+  for _, pattern in ipairs(modifier_options) do
     if option:match(pattern) then keep = false end
   end
   if keep then options[#options + 1] = option end
 end
 
 hl.device({
-  name = keyboard,
+  name = $(lua_str "$KEYS_KEYD_DEVICE"),
   kb_layout = table.concat(layouts, ","),
   kb_variant = setting("input.kb_variant", ""),
   kb_options = table.concat(options, ","),
 })
 LUA
-  if [[ " $* " == *" ralt-super "* ]]; then
-    cat <<'LUA'
-
--- Right Alt is Super now. Hyprland matches bindings against the main layout,
--- where it is still Alt_R, so drop Omarchy's Right Alt push-to-talk.
-pcall(hl.unbind, "ALT + Alt_R")
-pcall(hl.unbind, "ISO_Level3_Shift")
-LUA
   fi
   if [[ " $* " == *" rctrl-dictation "* ]]; then
     cat <<'LUA'
 
--- Right Ctrl (key code 105): hold to dictate with Omarchy's dictation backend.
+-- Right Ctrl (keyd sends F20): hold to dictate with Omarchy's dictation backend.
 if o.bind_hold and o.dictation_installed and o.dictation_installed() then
-  o.bind_hold("code:105", "Start dictation (push-to-talk)", "omarchy-dictation start",
-    "Stop dictation (push-to-talk)", "omarchy-dictation stop",
-    { ignore_mods = true, device = { inclusive = true, list = { keyboard } } })
+  o.bind_hold("F20", "Start dictation (push-to-talk)", "omarchy-dictation start",
+    "Stop dictation (push-to-talk)", "omarchy-dictation stop", { ignore_mods = true })
 end
 LUA
   fi
@@ -389,7 +475,7 @@ keys_remove_old_block() {
 # Reload Hyprland; on config errors run the given rollback and fail.
 keys_reload() { # keys_reload rollback-function
   local errors
-  hypr_live || { say "   Hyprland is not running; the change applies at next login."; return 0; }
+  hypr_live || { say "   Hyprland is not running; the bindings apply at next login."; return 0; }
   hyprctl reload >/dev/null 2>&1
   sleep 0.3
   errors=$(hyprctl configerrors 2>/dev/null || true)
@@ -411,22 +497,26 @@ keys_rollback() {
 # Write the config with exactly these tweaks on (none = the default map).
 keys_write() { # keys_write tweak...
   [[ -f $KEYS_MAIN ]] || die "no $KEYS_MAIN: chromarchy keys needs Omarchy's Lua Hyprland config"
-  local dev t tmp
+  local t tmp keyd=1
   for t in "$@"; do keys_is_tweak "$t" || die "unknown tweak '$t' (see: chromarchy keys tweaks)"; done
-  # Keep the canonical order.
   local -a ordered=()
   for t in "${KEY_TWEAKS[@]}"; do [[ " $* " == *" $t "* ]] && ordered+=("$t"); done
-  dev=$(keys_device)
 
-  mkdir -p "${KEYS_XKB%/*}"
-  cp "$CHROMARCHY_HOME/lib/keys/xkb-symbols" "$KEYS_XKB"
+  say "-- Keyboard: top-row bindings, F-keys${ordered[*]:+, tweaks: ${ordered[*]}}"
+  if ! keys_keyd_ensure; then
+    (( ${#ordered[@]} )) && die "the tweaks need keyd; nothing changed"
+    say "   Without keyd: top-row bindings only (no F-keys or console switching)."
+    keyd=0
+  fi
+  if (( keyd )); then keys_keyd_write "${ordered[@]}" || return 1; fi
+
   KEYS_PREV=""
   if [[ -f $KEYS_LUA ]]; then
     KEYS_PREV=$(mktemp)
     cp -p "$KEYS_LUA" "$KEYS_PREV"
   fi
   tmp=$(mktemp "$KEYS_LUA.XXXXXX")
-  keys_generate_lua "$dev" "${ordered[@]}" >"$tmp"
+  keys_generate_lua "$keyd" "${ordered[@]}" >"$tmp"
   mv "$tmp" "$KEYS_LUA"
   if ! grep -qF -- "$KEYS_LOADER_TAG" "$KEYS_MAIN"; then
     backup_file "$KEYS_MAIN"
@@ -434,18 +524,18 @@ keys_write() { # keys_write tweak...
     say "   added one line to the end of $KEYS_MAIN to load $KEYS_LUA"
   fi
   keys_remove_old_block
-  say "-- Keyboard: top-row bindings${ordered[*]:+, tweaks: ${ordered[*]}} (built-in keyboard: $dev)"
   local rc=0
   keys_reload keys_rollback || rc=1
   [[ -n $KEYS_PREV ]] && rm -f "$KEYS_PREV"
+  (( keyd )) && say "   If the keyboard ever stops responding: Backspace + Escape + Enter stops keyd."
   return $rc
 }
 
 # Take out everything chromarchy keys added.
 keys_remove() {
   local tmp
-  rm -f "$KEYS_LUA" "$KEYS_XKB"
-  rmdir "${KEYS_XKB%/*}" "${KEYS_XKB%/*/*}" 2>/dev/null || true
+  keys_keyd_remove
+  rm -f "$KEYS_LUA"
   if grep -qF -- "$KEYS_LOADER_TAG" "$KEYS_MAIN" 2>/dev/null; then
     backup_file "$KEYS_MAIN" >/dev/null
     tmp=$(mktemp "$KEYS_MAIN.XXXXXX")
@@ -459,7 +549,7 @@ keys_remove() {
     mv "$tmp" "$KEYS_MAIN"
   fi
   keys_remove_old_block
-  say "-- Removed Chromarchy's keyboard bindings and tweaks; Omarchy's defaults apply."
+  say "-- Removed Chromarchy's keyboard settings; Omarchy's defaults apply."
   keys_reload true
 }
 
@@ -468,16 +558,13 @@ keys_remove() {
 # XKB key code -> keysym for the built-in keyboard, as "code<TAB>keysym" lines.
 keys_keysym_table() {
   have xkbcli || return 0
-  local layout options variant t dropped
-  local -a on=()
-  mapfile -t on < <(keys_enabled)
+  local layout options variant dropped
   layout=$(keys_input_option kb_layout); layout=${layout:-us}
   options=$(keys_input_option kb_options)
   variant=$(keys_input_option kb_variant)
-  if (( ${#on[@]} )); then
-    layout=${layout%%,*}; layout=${layout%%+*}
-    for t in "${on[@]}"; do layout+="+chromarchy(${KT_XKB[$t]})"; done
-    dropped=$(keys_dropped_options "$options" "${on[@]}")
+  if keys_keyd_configured; then
+    layout=${layout%%+*}
+    dropped=$(keys_dropped_options "$options")
     options=$(tr ',' '\n' <<<"$options" | grep -vxF -f <(printf '%s\n' "$dropped") | paste -sd, -)
   fi
   xkbcli compile-keymap --layout "${layout%%,*}" --variant "${variant%%,*}" --options "$options" 2>/dev/null |
@@ -525,7 +612,7 @@ end'
   r=$(hyprctl eval "$lua" 2>&1)
   [[ $r == *ok* ]] || { rm -f "$log"; die "Hyprland refused the key listener: $r"; }
 
-  local stty_saved=""
+  local stty_saved="" tail_pid=""
   if [[ -t 0 ]]; then stty_saved=$(stty -g); stty -echo -icanon; fi
   # shellcheck disable=SC2329
   keys_test_stop() {
@@ -538,9 +625,11 @@ end'
 
   head1 "Key test: press keys to see what they do. Press Esc twice to stop."
   say "Keys still do their job while you test, so skip Power and Lock."
+  if keys_keyd_configured && keys_keyd_running; then
+    say "keyd remaps this keyboard, so keys show as what keyd sends (Launcher as Ctrl shows as Left Ctrl)."
+  fi
   say ""
   printf '%s%-20s %-22s %s%s\n' "$C_D" "Key" "Types" "Does" "$C_N"
-  local tail_pid
   exec {fd}< <(tail -n0 -F "$log" 2>/dev/null)
   tail_pid=$!
   while :; do
@@ -603,14 +692,16 @@ Usage: chromarchy keys [command]
   show [--json]      show the map: what each top-row key does, which keys
                      control screen and keyboard brightness, the bottom row
   default            load the default map: Omarchy's keys plus Fullscreen,
-                     Overview and Screenshot bindings, with every tweak off
+                     Overview and Screenshot bindings, F-keys (Super + top
+                     row) and console switching, with every tweak off
   test               listen to the keyboard and show what each key does
   tweaks             list the optional tweaks
   on <tweak>...      turn tweaks on (built-in keyboard only)
   off <tweak>...     turn tweaks off
   remove             take out everything chromarchy keys added
 
-Tweaks:
+Key swaps, F-keys and console switching use keyd (installed after you agree);
+what keys do is set in Hyprland. Tweaks:
 EOF
   local t
   for t in "${KEY_TWEAKS[@]}"; do printf '  %-17s %s\n' "$t" "${KT_TITLE[$t]}"; done
@@ -650,10 +741,7 @@ keys_menu() {
         t=${KEY_TWEAKS[$i]:-}
         [[ -n $t ]] || continue
         mapfile -t on < <(keys_enabled)
-        if [[ " ${on[*]} " == *" $t "* ]]; then keys_set off "$t"; else keys_set on "$t"; fi
-        if [[ $t == rctrl-dictation ]] && keys_on rctrl-dictation && ! have omarchy-dictation; then
-          say "   Note: Omarchy dictation is not installed, so Right Ctrl does nothing yet."
-        fi ;;
+        if [[ " ${on[*]} " == *" $t "* ]]; then keys_set off "$t"; else keys_set on "$t"; fi ;;
       *) return 0 ;;
     esac
   done
