@@ -1,26 +1,17 @@
 #!/usr/bin/env bash
 # shellcheck source-path=SCRIPTDIR
-# Bind Fullscreen -> full screen, Overview -> app launcher, Shift+Overview ->
-# Omarchy menu, in a marked block at the end of bindings.lua.
+# Load the Chromarchy keyboard map (chromarchy keys), keeping any tweaks that are on.
 set -euo pipefail
 # shellcheck source=../../lib/fixlib.sh
 source "$CHROMARCHY_HOME/lib/fixlib.sh"
 # shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
-[[ -f $BINDINGS ]] || { err "$BINDINGS not found"; exit 1; }
-if top_row_bound; then
+[[ -f $KEYS_MAIN ]] || { err "$KEYS_MAIN not found"; exit 1; }
+if top_row_bound && ! grep -qsF -e "${KEYS_OLD_MARKERS[0]}" -e "${KEYS_OLD_MARKERS[1]}" "$KEYS_CFG/hypr/bindings.lua"; then
   say "-- Fullscreen/Overview keys already bound; leaving bindings alone"
   exit 0
 fi
-say "-- Hyprland: Fullscreen key -> fullscreen, Overview -> apps, Shift+Overview -> Omarchy menu"
-backup=$(backup_file "$BINDINGS" | sed -n 's/^ *backup: //p')
-[[ -n $backup ]] && say "   backup: $backup"
-cat >>"$BINDINGS" <<LUA
-
-$MARKER
-o.bind("XF86FullScreen", "Full screen", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
-o.bind("XF86LaunchA", "Apps", "omarchy-shell omarchy.dock apps")
-o.bind("SHIFT + XF86LaunchA", "Omarchy menu", { menu = "root" })
-LUA
-reload_or_rollback "$backup"
+mapfile -t on < <(keys_enabled)
+keys_write "${on[@]}"
+say "   Tweaks and a live key test: chromarchy keys"

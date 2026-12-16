@@ -7,8 +7,8 @@ source "$CHROMARCHY_HOME/lib/fixlib.sh"
 # shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
-if [[ ! -f $BINDINGS ]]; then
-  echo "No Hyprland bindings file at $BINDINGS (not Omarchy's Lua config?)"
+if [[ ! -f $KEYS_MAIN ]]; then
+  echo "No Hyprland Lua config at $KEYS_MAIN (not Omarchy's Lua config?)"
   exit 2
 fi
 if top_row_bound; then

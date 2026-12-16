@@ -99,6 +99,8 @@ make_screebo() { # Meteor Lake (rex), audio not set up yet: no sound card
   local r=$1
   common_machine "$r"
   put "$r" /sys/class/dmi/id/product_name Screebo
+  # The real Screebo top row: Back Refresh Fullscreen Overview Screenshot Bright-/+ Mute Vol-/+
+  put "$r" /sys/bus/serio/devices/serio0/function_row_physmap "EA E7 91 92 93 94 95 A0 AE B0"
   put "$r" /sys/class/dmi/id/product_family Google_Rex
   put "$r" /proc/cpuinfo $'processor\t: 0\nmodel name\t: Intel(R) Core(TM) Ultra 5 115U'
   put "$r" /proc/asound/cards "--- no soundcards ---"
@@ -139,6 +141,7 @@ echo "  0: HiFi"'
   stub journalctl 'exit 0'
   stub pacman 'if [[ $1 == -Q && -n ${2:-} ]]; then case $2 in mesa) echo "mesa 1:26.0.1-1" ;; pipewire) echo "pipewire 1:1.6.0-1" ;; sof-firmware) echo "sof-firmware 2025.12-1" ;; *) echo "error: package \x27$2\x27 was not found" >&2; exit 1 ;; esac; else exit 1; fi'
   stub hyprctl 'exit 1'
+  stub keyd 'case $1 in check) grep -q "^\[ids\]" "$2" ;; *) exit 0 ;; esac'
   stub busctl 'exit 1'
   stub omarchy-version 'echo 3.2.0'
   stub sudo 'echo "sudo is disabled in tests" >&2; exit 1'
@@ -165,6 +168,7 @@ run_cli() {
     TERM=dumb NO_COLOR=1 LANG=C.UTF-8 \
     CHROMARCHY_SYSROOT="$WORK/$m" \
     CHROMARCHY_STATE="$WORK/$m-state" \
+    CHROMARCHY_KEYD_DIR="$WORK/$m-keyd" \
     CHROMARCHY_KERNEL="${KERNEL:-6.19.2-arch1-1}" \
     CHROMARCHY_UPSTREAM=chromarchy-test/does-not-exist \
     FAKE_AUDIO="${FAKE_AUDIO:-0}" FAKE_UCM="${FAKE_UCM:-0}" \
@@ -364,6 +368,107 @@ run_cli screebo check --no-save
 after=$(find "$WORK/screebo" -newer "$WORK/screebo-state/baseline.json" 2>/dev/null | wc -l)
 (( after == before )) && pass "screebo: check wrote nothing to the fake system" ||
   fail "screebo: check changed files under the fake sysroot"
+
+# --- chromarchy keys: map, default map, tweaks, remove ------------------------------------
+KH=$WORK/screebo-home/.config/hypr
+mkdir -p "$KH"
+printf -- '-- Omarchy hyprland.lua (test)\n' >"$KH/hyprland.lua"
+cp "$KH/hyprland.lua" "$WORK/hyprland.lua.orig"
+printf 'hl.config({ input = {\n  kb_layout = "us+custom(ralt_super)",\n  kb_options = "ctrl:nocaps,compose:lctrl",\n}})\n' >"$KH/input.lua"
+printf 'o.bind("SUPER + X", "x", "true")\n\n-- chromarchy: Chromebook top row\no.bind("XF86FullScreen", "Full screen", "x")\no.bind("XF86LaunchA", "Apps", "y")\n' >"$KH/bindings.lua"
+
+run_cli screebo keys show --json
+if jq -e . >/dev/null 2>&1 <<<"$OUT"; then
+  pass "keys: show --json is valid JSON"
+  [[ $(jq -r '[.top_row[].label] | join(",")' <<<"$OUT") == "Back,Refresh,Fullscreen,Overview,Screenshot,Brightness down,Brightness up,Mute,Volume down,Volume up" ]] &&
+    pass "keys: top row decoded from function_row_physmap" || fail "keys: top row" "$(jq -c '[.top_row[].label]' <<<"$OUT")"
+  jq -e '.top_row[] | select(.label == "Screenshot" and (.action | test("Screenshot")))' >/dev/null <<<"$OUT" &&
+    pass "keys: Screenshot key takes a screenshot" || fail "keys: Screenshot action" "$(jq -c .top_row <<<"$OUT")"
+  jq -e '.brightness.keyboard | test("^Right Ctrl \\+ Brightness")' >/dev/null <<<"$OUT" &&
+    pass "keys: keyboard backlight keys named" || fail "keys: keyboard backlight" "$(jq -c .brightness <<<"$OUT")"
+  jq -e '.modifiers[] | select(.key == "Left Ctrl" and (.acts_as | test("compose:lctrl")))' >/dev/null <<<"$OUT" &&
+    pass "keys: own compose:lctrl override reported" || fail "keys: compose:lctrl not reported" "$(jq -c .modifiers <<<"$OUT")"
+else
+  fail "keys: show --json did not print JSON (rc $RC)" "$(head -c 300 <<<"$OUT"; tail -5 "$WORK/screebo.log")"
+fi
+
+run_cli screebo keys on launcher-ctrl lctrl-super ralt-super rctrl-dictation
+KL=$KH/chromarchy-keys.lua
+if (( RC == 0 )) && [[ -f $KL ]]; then
+  pass "keys: tweaks written"
+  [[ $(grep -c 'chromarchy keys' "$KH/hyprland.lua") == 1 ]] && pass "keys: one loader line in hyprland.lua" ||
+    fail "keys: loader line count" "$(cat "$KH/hyprland.lua")"
+  KD=$WORK/screebo-keyd/chromarchy.conf
+  if [[ -f $KD ]]; then
+    pass "keys: keyd config written"
+    grep -qx 'k:0001:0001' "$KD" && pass "keys: keyd grabs only the built-in keyboard" || fail "keys: keyd ids" "$(cat "$KD")"
+    grep -qx 'leftmeta = layer(control)' "$KD" && grep -qx 'leftcontrol = layer(fkeys)' "$KD" &&
+      grep -qx 'rightalt = layer(fkeys)' "$KD" && grep -qx 'rightcontrol = f19' "$KD" &&
+      pass "keys: keyd swaps launcher, Ctrl, Alt and Right Ctrl" || fail "keys: keyd swaps" "$(cat "$KD")"
+    grep -qx 'back = f1' "$KD" && grep -qx 'volumeup = f10' "$KD" && grep -qx 'refresh = C-A-f2' "$KD" &&
+      pass "keys: F-keys and console switching on the top row" || fail "keys: F-key layer" "$(cat "$KD")"
+  else
+    fail "keys: no keyd config"
+  fi
+  grep -q 'chromarchy: Chromebook top row' "$KH/bindings.lua" && fail "keys: old top-row block left in bindings.lua" ||
+    pass "keys: old top-row block moved out of bindings.lua"
+  grep -q 'SUPER + X' "$KH/bindings.lua" && pass "keys: owner's bindings kept" || fail "keys: owner's bindings lost"
+else
+  fail "keys: on did not write $KL (rc $RC)" "$(tail -5 "$WORK/screebo.log")"
+fi
+
+# Run the generated Lua against a stand-in for Hyprland and Omarchy.
+LUA=$(command -v lua5.4 || command -v lua || true)
+if [[ -n $LUA && -f $KL ]]; then
+  if lout=$(cd "$WORK" && XDG_CONFIG_HOME="$WORK/screebo-home/.config" "$LUA" - "$KH/hyprland.lua" 2>&1 <<'EOF'
+local cfg = { ["input.kb_layout"] = "us+custom(ralt_super),ru", ["input.kb_options"] = "ctrl:nocaps,compose:lctrl,grp:alts_toggle", ["input.kb_variant"] = "" }
+hl = { devices = {}, unbound = {}, handlers = {}, ran = {} }
+function hl.on(ev, f) hl.handlers[ev] = hl.handlers[ev] or {}; table.insert(hl.handlers[ev], f) end
+function hl.exec_cmd(c) table.insert(hl.ran, c) end
+function hl.get_config(n) return cfg[n] end
+function hl.unbind(k) hl.unbound[k] = true end
+function hl.device(t) table.insert(hl.devices, t) end
+hl.dsp = { window = { fullscreen = function(t) return t end } }
+o = { binds = {} }
+function o.bind(k, d) o.binds[k] = d end
+function o.bind_hold(k, d, _, _, _, opt) o.binds[k] = d; o.hold = opt end
+function o.dictation_installed() return true end
+dofile(arg[1])
+local d = assert(hl.devices[1], "no hl.device")
+assert(d.name == "keyd-virtual-keyboard", d.name)
+assert(d.kb_layout == "us,ru", d.kb_layout)
+assert(d.kb_options == "grp:alts_toggle", d.kb_options)
+assert(o.binds["XF86FullScreen"] and o.binds["XF86LaunchA"] and o.binds["XF86SelectiveScreenshot"], "top-row binds")
+assert(o.binds["code:197"], "push-to-talk listed in the keybindings menu")
+local key = assert(hl.handlers["input.keyboard.key"], "no key handler")[1]
+key(197, 0, 1); key(38, 0, 1); key(38, 0, 0); key(197, 0, 2); key(197, 0, 0)
+assert(table.concat(hl.ran, ";") == "omarchy-dictation start;omarchy-dictation stop", table.concat(hl.ran, ";"))
+key(197, 0, 1); hl.handlers["config.unload"][1]()
+assert(hl.ran[4] == "omarchy-dictation stop", "reload mid-hold must stop dictation")
+print("ok")
+EOF
+  ); then
+    pass "keys: generated Lua loads and sets the built-in keyboard"
+  else
+    fail "keys: generated Lua" "$lout"
+  fi
+else
+  skip "keys: generated Lua runs" "no lua interpreter"
+fi
+
+run_cli screebo keys off ralt-super rctrl-dictation
+grep -q 'code:197' "$KL" || grep -q 'rightalt\|rightcontrol' "$KD" && fail "keys: off left tweaks in place" || pass "keys: tweaks turned off"
+run_cli screebo keys default
+grep -q '^-- tweaks: *$' "$KL" && grep -q XF86FullScreen "$KL" && grep -qx 'leftmeta = layer(fkeys)' "$KD" &&
+  pass "keys: default map has top-row binds, F-keys and no tweaks" || fail "keys: default map" "$(head -20 "$KL"; cat "$KD")"
+run_cli screebo keys on no-such-tweak
+(( RC != 0 )) && pass "keys: unknown tweak refused" || fail "keys: unknown tweak accepted"
+run_cli screebo keys remove
+if [[ ! -e $KL && ! -e $KD ]] && cmp -s "$KH/hyprland.lua" "$WORK/hyprland.lua.orig"; then
+  pass "keys: remove restores hyprland.lua"
+else
+  fail "keys: remove" "$(cat "$KH/hyprland.lua")"
+fi
 
 printf '\n%d passed, %d failed, %d skipped\n' "$passes" "$fails" "$skips"
 (( fails == 0 ))

@@ -1,6 +1,6 @@
 {
   "id": "hypr-top-row-keys",
-  "title": "Hyprland bindings for the Chromebook Fullscreen and Overview keys",
+  "title": "Chromebook keyboard map: Fullscreen, Overview and Screenshot keys",
   "feature": "top_row_keys",
   "kind": "tweak",
   "status": "stable",
@@ -13,8 +13,9 @@
   "needs_reboot": false,
   "risk": "low",
   "verified_on": [
-    "redrix"
+    "redrix",
+    "screebo"
   ],
-  "description": "Binds the top-row Fullscreen key to full screen, Overview to the app launcher and Shift+Overview to the Omarchy menu, in ~/.config/hypr/bindings.lua. Backs up the file and rolls back if Hyprland reports a config error.",
+  "description": "Loads the default map of `chromarchy keys`. Hyprland (a generated ~/.config/hypr/chromarchy-keys.lua, loaded by one line in hyprland.lua): the Fullscreen key goes full screen, Overview opens the app launcher (Shift+Overview: Omarchy menu), a selective-screenshot key takes a screenshot. keyd, installed only after the owner agrees (/etc/keyd/chromarchy.conf, built-in keyboard only): Super + top row gives F1-F10 and Super + Alt + top row gives Ctrl+Alt+F1... for switching text consoles. Without keyd only the Hyprland part is applied. Optional tweaks are turned on with `chromarchy keys`. Rolls back if Hyprland reports a config error.",
   "credits": []
 }
