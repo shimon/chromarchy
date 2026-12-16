@@ -17,8 +17,10 @@
   ],
   "needs_reboot": true,
   "risk": "low",
-  "verified_on": [],
-  "description": "Installs the ChromeOS-derived UCM profiles, selects the SOF audio driver (dsp_driver=3) and ships fixed SOF topologies for rt5650 and rt1019 + rt5682 boards, as WeirdTreeThing's setup-audio does on Meteor Lake. Not yet confirmed on a Meteor Lake board running Omarchy.",
+  "verified_on": [
+    "screebo"
+  ],
+  "description": "Installs the ChromeOS-derived UCM profiles, selects the SOF audio driver (dsp_driver=3), ships fixed SOF topologies for rt5650 and rt1019 + rt5682 boards, and turns on the Meteor Lake internal mic switch (Dmic0 Capture Switch) that the rt5682 profile leaves off. Confirmed on screebo: speakers and the internal mic work, no dmic_num override needed. Stays experimental until a second Meteor Lake board confirms it.",
   "credits": [
     "WeirdTreeThing/chromebook-linux-audio (BSD-3-Clause)",
     "WeirdTreeThing/alsa-ucm-conf-cros (BSD-3-Clause)"

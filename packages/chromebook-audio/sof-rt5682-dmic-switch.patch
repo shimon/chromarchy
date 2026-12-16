@@ -1,6 +1,6 @@
 --- a/ucm2/conf.d/sof-rt5682/HiFi.conf
 +++ b/ucm2/conf.d/sof-rt5682/HiFi.conf
-@@ -103,30 +103,65 @@
+@@ -103,29 +103,73 @@
  	}
  ]
  
@@ -66,8 +66,18 @@
  }
  
  SectionDevice."Mic2" {
-     Comment "Internal Microphone 2"
- 
+-    Comment "Internal Microphone 2"
++	# Chromarchy: on screebo this is the only internal mic, so drop the "2".
++	If.mic2_name {
++		Condition {
++			Type RegexMatch
++			Regex "^[Ss]creebo$"
++			String "$${sys:class/dmi/id/product_name}"
++		}
++		True.Comment "Internal Microphone"
++		False.Comment "Internal Microphone 2"
++	}
++
 +	# Chromarchy: Meteor Lake (IPC4) topologies add a 'Dmic0 Capture Switch'
 +	# that starts off, so the built-in mics record silence (seen on screebo).
 +	If.dmic_switch {
@@ -79,7 +89,6 @@
 +			cset "name='Dmic0 Capture Switch' on"
 +		]
 +	}
-+
+ 
      Value {
          CapturePriority 100
-         CapturePCM "hw:${CardId},${var:dmicpcm}"
