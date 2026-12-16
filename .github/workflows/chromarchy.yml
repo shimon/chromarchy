@@ -22,6 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install jq, Lua and Python libraries
-        run: sudo apt-get update && sudo apt-get install -y jq python3-yaml python3-jsonschema lua5.4
+        # A third-party apt source on the runner image (packages.microsoft.com) can fail
+        # to refresh; the Ubuntu archives these packages come from still update.
+        run: |
+          sudo apt-get update || echo "::warning::apt-get update reported errors; installing from what did update"
+          sudo apt-get install -y jq python3-yaml python3-jsonschema lua5.4
       - name: Run chromarchy against fake machines
         run: tests/run
