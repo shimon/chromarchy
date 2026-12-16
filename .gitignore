@@ -1,1 +1,5 @@
 _site/
+packages/*/src/
+packages/*/pkg/
+packages/*/*.pkg.tar.*
+packages/*/*.tar.gz

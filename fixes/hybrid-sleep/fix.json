@@ -1,0 +1,20 @@
+{
+  "id": "hybrid-sleep",
+  "title": "Hybrid sleep: write a hibernation image after 5 minutes asleep",
+  "feature": "suspend",
+  "kind": "tweak",
+  "status": "stable",
+  "priority": 80,
+  "applies_to": {},
+  "package_dir": "packages/chromebook-hybrid-sleep",
+  "packages": [
+    "chromebook-hybrid-sleep"
+  ],
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": [
+    "redrix"
+  ],
+  "description": "Closing the lid suspends as usual; after 5 minutes the laptop writes a hibernation image and keeps sleeping in RAM, so a power loss while asleep does not lose your session. Needs hibernation set up first (omarchy-hibernation-setup).",
+  "credits": []
+}

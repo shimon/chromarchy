@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Needed unless something already keeps the AVS MAX98357A speaker driver off.
+# Read-only.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+
+if pkg_all_current "$(fix_json .package_dir)" chromebook-speaker-guard; then
+  echo "chromebook-speaker-guard is installed"
+  exit 0
+fi
+if have modprobe && modprobe --showconfig 2>/dev/null | grep -Eq '^blacklist snd[-_]soc[-_]avs[-_]max98357a$'; then
+  echo "Another modprobe config already blacklists the AVS MAX98357A driver"
+  exit 0
+fi
+echo "The AVS MAX98357A speaker driver is not blacklisted: loud audio could damage the speakers"
+exit 1

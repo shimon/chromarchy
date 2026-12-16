@@ -1,0 +1,23 @@
+# Speaker safety for Chromebooks with a MAX98357A amplifier on the AVS audio
+# driver (Skylake, Kaby Lake, Apollo Lake). The amp has no volume limiter, so
+# loud audio can burn the speakers; this keeps its AVS machine driver from
+# loading, which disables the internal speakers. Headphones and HDMI still work.
+# The rule comes from WeirdTreeThing's chromebook-linux-audio (BSD-3-Clause).
+
+pkgname=chromebook-speaker-guard
+pkgver=20261216
+pkgrel=1
+pkgdesc="Keep the AVS MAX98357A speaker driver off to protect Chromebook speakers"
+arch=('any')
+url="https://github.com/shimon/chromarchy"
+license=('MIT')
+install=chromebook-speaker-guard.install
+source=('LICENSE'
+        'chromebook-speaker-guard.conf')
+sha256sums=('cd26e2e741e41e2e4f3b3c72b640ead05de1cca4b67ed94224b9d43799411336'
+            '3c85c6fef89f8f1af1b8620da04010f59001db6f0badbf21f1fd7380854007bf')
+
+package() {
+  install -Dm644 chromebook-speaker-guard.conf "$pkgdir/usr/lib/modprobe.d/chromebook-speaker-guard.conf"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

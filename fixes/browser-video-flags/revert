@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Undo browser-video-flags: remove flag files this fix created, and restore the
+# newest backup of the ones it changed.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+# shellcheck source=common.sh
+source "$(dirname "$0")/common.sh"
+
+for file in "$CFG/chromium-flags.conf" "$CFG/chrome-flags.conf"; do
+  if grep -qxF "$file" "$CREATED_LIST" 2>/dev/null; then
+    if [[ -f $file ]]; then
+      backup_file "$file"
+      rm -f "$file"
+      say "-- Removed $file (created by this fix)"
+    fi
+    grep -vxF "$file" "$CREATED_LIST" >"$CREATED_LIST.tmp" || true
+    mv "$CREATED_LIST.tmp" "$CREATED_LIST"
+  elif compgen -G "$file.chromarchy-bak.*" >/dev/null; then
+    restore_latest_backup "$file"
+  fi
+done
+say "   Fully quit and restart the browser for the change to apply."

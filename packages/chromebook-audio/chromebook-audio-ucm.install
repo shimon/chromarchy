@@ -1,0 +1,12 @@
+# shellcheck shell=bash
+# pacman install script for chromebook-audio-ucm
+
+post_install() {
+  echo ":: chromebook-audio-ucm: restart WirePlumber (systemctl --user restart wireplumber)"
+  echo "   or reboot so PipeWire picks up the Chromebook UCM profiles."
+}
+
+post_upgrade() {
+  echo ":: chromebook-audio-ucm: if the UCM profiles changed, run"
+  echo "   'sudo alsactl init && sudo alsactl store' and restart PipeWire."
+}

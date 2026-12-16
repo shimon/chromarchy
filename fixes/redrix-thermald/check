@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Needed when thermald is installed and redrix-thermald is not current. Read-only.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+
+if ! have pacman || ! pacman -Q thermald >/dev/null 2>&1; then
+  echo "thermald is not installed, so the ChromeOS DPTF tables are not applied"
+  exit 2
+fi
+if pkg_all_current "$(fix_json .package_dir)" redrix-thermald; then
+  echo "redrix-thermald is installed"
+  exit 0
+fi
+echo "thermald would apply the ChromeOS DPTF tables and lower the sustained power limit"
+exit 1

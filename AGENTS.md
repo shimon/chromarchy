@@ -4,11 +4,13 @@ You are helping the owner of a Chromebook running Omarchy (Arch Linux + Hyprland
 The goal: find everything that isn't working well on this machine, fix what you can in priority order, and help the
 owner contribute the fixes and a report back to this repository.
 
-> Status: the `chromarchy` command is not built yet. Until it is, do its steps by hand as described below.
+> The `chromarchy` command does steps 1 to 3 and 5 for everything the project already knows. Run it first
+> (`chromarchy check`, then `chromarchy plan`), and work by hand only on what it leaves failing.
+> `chromarchy context` prints the facts you need to start.
 
 ## Procedure
 
-1. **Identify the machine.** Board: `cat /sys/class/dmi/id/product_name`. Firmware: `cat /sys/class/dmi/id/bios_version`.
+1. **Identify the machine.** `chromarchy check --json` does this and saves the baseline. By hand: board: `cat /sys/class/dmi/id/product_name`. Firmware: `cat /sys/class/dmi/id/bios_version`.
    CPU, RAM, kernel (`uname -r`), Omarchy version (`omarchy-version`), and parts (`lspci -nn`, `lsusb`,
    `ls /sys/bus/acpi/devices`, `aplay -l`, `journalctl -k -b`). Read `boards/<board>/` if it exists.
 2. **Check every feature** and record a baseline before changing anything: display, keyboard and top-row keys,
@@ -16,9 +18,11 @@ owner contribute the fixes and a report back to this repository.
    touchscreen, pen, fingerprint, SD card, charging. Save the baseline; the report needs it.
 3. **Fix in priority order:** speaker safety first, then core features (audio, suspend, GPU, input), then extras.
    Prefer known fixes in this repo and in the projects in the README credits over new work.
-4. **Turn each working fix into a fix module** under `fixes/<id>/` (or a package under `packages/<pkg>/`), then
-   prove it: revert, confirm the check fails, apply, confirm it passes.
-5. **Write the report** from the baseline and the final state, using `reports/TEMPLATE.yaml`.
+4. **Turn each working fix into a fix module** under `fixes/<id>/` (or a package under `packages/<pkg>/`), as
+   described in [docs/fixes.md](docs/fixes.md). New fixes start as `"status": "experimental"`. Then prove it:
+   `chromarchy revert <id>`, confirm `chromarchy check` fails, `chromarchy fix <id>`, confirm it passes.
+5. **Write the report** with `chromarchy report`, which builds it from the baseline and the final state. List
+   fixes that are not merged yet in the feature's notes.
 6. **Open one pull request** with the fixes and the report, only after the owner has seen the diff and agreed.
 
 ## Hard rules

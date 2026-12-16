@@ -1,0 +1,33 @@
+# Hybrid sleep after a delay for laptops whose suspend can end in a power loss
+# (tested: HP Elite Dragonfly Chromebook / REDRIX, s2idle, Omarchy).
+#
+# Lid close -> suspend-then-hibernate; after 5 min the system writes a
+# hibernation image and stays in RAM sleep (HibernateMode=suspend). Waking
+# within or after the delay is instant; if power is lost while asleep, the next
+# boot restores the session. Needs working hibernation (omarchy-hibernation-setup).
+# Removing the package restores Omarchy's plain suspend on lid close.
+# Formerly redrix-hybrid-sleep in omarchy-redrix; it replaces that package.
+
+pkgname=chromebook-hybrid-sleep
+pkgver=20261216
+pkgrel=1
+pkgdesc="Lid close suspends, then writes a hibernation image after 5 min and keeps sleeping (hybrid sleep after a delay)"
+arch=('any')
+url="https://github.com/shimon/chromarchy"
+license=('MIT')
+depends=('systemd')
+conflicts=('redrix-hybrid-sleep')
+replaces=('redrix-hybrid-sleep')
+install=chromebook-hybrid-sleep.install
+source=('LICENSE'
+        '50-chromebook-hybrid-sleep.conf'
+        '50-chromebook-lid-hybrid-sleep.conf')
+sha256sums=('cd26e2e741e41e2e4f3b3c72b640ead05de1cca4b67ed94224b9d43799411336'
+            '87e117f1704266d7b5a0e704c2f964548c63b6d09d1f94bfd6546d5073c1b92d'
+            'c404cf7a30fc322a0421b0e43b393f964f74c464dbc7545532779386fcc7ecbf')
+
+package() {
+  install -Dm644 50-chromebook-hybrid-sleep.conf "$pkgdir/usr/lib/systemd/sleep.conf.d/50-chromebook-hybrid-sleep.conf"
+  install -Dm644 50-chromebook-lid-hybrid-sleep.conf "$pkgdir/usr/lib/systemd/logind.conf.d/50-chromebook-lid-hybrid-sleep.conf"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

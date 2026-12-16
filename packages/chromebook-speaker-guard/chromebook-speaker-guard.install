@@ -1,0 +1,7 @@
+# shellcheck shell=bash
+# pacman install script for chromebook-speaker-guard
+
+post_install() {
+  echo ":: chromebook-speaker-guard: reboot to unload the MAX98357A speaker driver."
+  echo "   Until then, keep the volume low."
+}

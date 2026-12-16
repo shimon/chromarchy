@@ -65,7 +65,7 @@ chromarchy/
   install                   # the curl | bash entry point
   boards/<board>/board.yaml # metadata, variants, image credit
   boards/<board>/photo.webp
-  fixes/<fix-id>/fix.yaml   # what it applies to, how to check, apply, revert
+  fixes/<fix-id>/fix.json   # what it applies to, how to check, apply, revert
   fixes/<fix-id>/apply, revert, check  (scripts)
   packages/<pkg>/PKGBUILD   # files a fix installs, as a pacman package
   reports/<board>/<yyyy-mm-dd>-<id>.yaml
@@ -82,21 +82,20 @@ Keyed by the lowercase ChromeOS board name, which on MrChromebox firmware is the
 
 ### Fix
 
-A fix is a small module with a stable id, matched to a machine by any mix of platform, board and detected component, and ordered by priority:
+A fix is a small module with a stable id, matched to a machine by any mix of platform, board and detected component (identify's tags), and ordered by priority. Its metadata is `fix.json`, not YAML, so the command needs only `jq` and no build step on the owner's machine; boards and reports stay YAML because only CI reads them. The full contract is in [fixes.md](fixes.md).
 
-```yaml
-id: audio-sof-ucm-mtl
-feature: audio
-kind: repair            # repair = applied by default; tweak = offered only
-applies_to:
-  platform: [mtl]
-  not_component: [max98357a-on-avs]   # safety exclusions are data too
-priority: 10            # lower runs first
-provides: package:chromebook-audio-mtl
-needs_reboot: true
-risk: low
-verified_on: [screebo]  # boards with a report confirming it
+```json
+{
+  "id": "audio-sof-mtl", "feature": "speakers",
+  "kind": "repair", "status": "experimental",
+  "applies_to": {"platform": ["mtl"]},
+  "priority": 10,
+  "package_dir": "packages/chromebook-audio", "packages": ["chromebook-audio-ucm", "chromebook-audio-mtl"],
+  "needs_reboot": true, "risk": "low", "verified_on": []
+}
 ```
+
+`kind: repair` is applied by default and `tweak` only when named. `status: experimental` keeps a repair out of the default run until a report confirms it on real hardware; speaker safety exclusions are fixes too (`speaker-guard-avs-max98357a`, priority 0).
 
 `check` exits 0 if the fix is not needed or already applied, so every fix is idempotent. Where a fix installs files it does so through a package in `packages/`; `revert` is then `pacman -R`. Per-user changes (browser flags, Hyprland bindings) back up each edited file, as `user-config/apply` does today.
 
@@ -174,7 +173,7 @@ When `chromarchy fix` finishes with features still failing, the deterministic pa
 
 1. Run `chromarchy` (check, plan, fix) and stop if nothing fails.
 2. For each remaining failure, core features first: read the playbook, investigate, and try changes only in reversible ways (drop-in configs, packages, backups).
-3. When something works, turn it into a fix module (`fix.yaml`, `check`, `apply`, `revert`, a package if files are installed), then prove it: revert, confirm the probe fails, apply, confirm it passes.
+3. When something works, turn it into a fix module (`fix.json`, `check`, `apply`, `revert`, a package if files are installed), then prove it: revert, confirm the probe fails, apply, confirm it passes.
 4. Write the report, with the new fix listed under "extra hacking" until it is merged.
 5. Open one pull request with the fix and the report, after showing the user the diff.
 

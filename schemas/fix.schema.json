@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chromarchy fix",
+  "type": "object",
+  "required": ["id", "title", "feature", "kind", "status", "priority", "description"],
+  "additionalProperties": false,
+  "$defs": {
+    "strings": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "title": {"type": "string", "minLength": 1},
+    "feature": {"enum": ["system", "display", "keyboard", "touchpad", "wifi", "speakers", "headphones", "microphone", "suspend", "gpu_video", "bluetooth", "touchscreen", "pen", "camera", "fingerprint", "top_row_keys", "keyboard_backlight", "sd_card", "charge_control", "usb_c_display"]},
+    "kind": {"enum": ["repair", "tweak"]},
+    "status": {"enum": ["stable", "experimental"]},
+    "priority": {"type": "integer"},
+    "applies_to": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "platform": {"$ref": "#/$defs/strings"},
+        "board": {"$ref": "#/$defs/strings"},
+        "tags": {"$ref": "#/$defs/strings"},
+        "not_tags": {"$ref": "#/$defs/strings"}
+      }
+    },
+    "package_dir": {"type": "string", "pattern": "^packages/[A-Za-z0-9._+-]+$"},
+    "packages": {"$ref": "#/$defs/strings"},
+    "needs_reboot": {"type": "boolean"},
+    "risk": {"enum": ["low", "medium", "high"]},
+    "confirm": {"enum": ["speaker"]},
+    "verified_on": {"$ref": "#/$defs/strings"},
+    "description": {"type": "string", "minLength": 1},
+    "credits": {"$ref": "#/$defs/strings"}
+  }
+}

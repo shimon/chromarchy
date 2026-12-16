@@ -1,0 +1,26 @@
+{
+  "id": "fingerprint-crfpmoc",
+  "title": "Fingerprint reader (ChromeOS FPMCU driver for libfprint, experimental)",
+  "feature": "fingerprint",
+  "kind": "tweak",
+  "status": "experimental",
+  "priority": 80,
+  "applies_to": {
+    "tags": [
+      "cros_fp"
+    ]
+  },
+  "package_dir": "packages/libfprint-crfpmoc",
+  "packages": [
+    "libfprint-crfpmoc"
+  ],
+  "needs_reboot": false,
+  "risk": "medium",
+  "verified_on": [
+    "redrix"
+  ],
+  "description": "Builds libfprint with the crfpmoc driver from libfprint MR !512 (replacing Omarchy's libfprint), so fprintd can enrol and verify fingers on the ChromeOS fingerprint MCU. Building takes several minutes. After enrolling (fprintd-enroll, fprintd-verify), run 'sudo fixes/fingerprint-crfpmoc/enable-auth' to use it for sudo, polkit and the lock screen.",
+  "credits": [
+    "libfprint MR !512 (Abhinav Baid, Marco Trevisan and others), LGPL-2.1-or-later"
+  ]
+}

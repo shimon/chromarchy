@@ -1,0 +1,24 @@
+{
+  "id": "redrix-thermald",
+  "title": "thermald guards only the CPU package instead of the ChromeOS DPTF tables",
+  "feature": "system",
+  "kind": "repair",
+  "status": "stable",
+  "priority": 40,
+  "applies_to": {
+    "board": [
+      "redrix"
+    ]
+  },
+  "package_dir": "packages/redrix-thermald",
+  "packages": [
+    "redrix-thermald"
+  ],
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": [
+    "redrix"
+  ],
+  "description": "Omarchy's thermald imports coreboot's DPTF tables on REDRIX and holds the sustained power limit at 13 W under load (about 13% slower all-core). This runs thermald with its own config that only guards the CPU package at 90 C, keeping the firmware's 15 W limit.",
+  "credits": []
+}

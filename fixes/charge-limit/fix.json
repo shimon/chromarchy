@@ -1,0 +1,24 @@
+{
+  "id": "charge-limit",
+  "title": "Battery charge limit (stop at 80 %, resume below 75 %)",
+  "feature": "charge_control",
+  "kind": "tweak",
+  "status": "stable",
+  "priority": 80,
+  "applies_to": {
+    "tags": [
+      "cros_charge_control"
+    ]
+  },
+  "package_dir": "packages/chromebook-charge-limit",
+  "packages": [
+    "chromebook-charge-limit"
+  ],
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": [
+    "redrix"
+  ],
+  "description": "Uses the kernel's cros-charge-control driver to keep the battery between 75 and 80 %, which extends its life on a laptop that is mostly plugged in. Edit /etc/chromebook-charge-limit.conf to change the window; removing the fix restores charging to 100 %.",
+  "credits": []
+}

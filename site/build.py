@@ -162,8 +162,9 @@ on any laptop.</p></div></details>
 priority order, and tells you what is left. For anything still broken, point your coding agent at this repo and ask
 it to <a href="contribute/index.html#3-fix-something-that-is-broken-with-your-coding-agent">do the chromarchy
 thing</a>. Then send your report so the next owner knows what to expect.</p>
-<p class="note">Coming soon: the command is being built now. Until then, your board's guide in the
-<a href="#gallery">gallery</a> lists the fixes.</p></div></details>
+<p class="note">Early days: the checks are read-only and safe to run anywhere, and nothing is changed without
+asking. Run <code>chromarchy check</code> to look, <code>chromarchy plan</code> to see the fixes for your
+machine, and <code>chromarchy report</code> to send your results.</p></div></details>
 </div>
 <p><a class="button" href="#gallery">Find your Chromebook</a></p>
 </section>
@@ -190,7 +191,33 @@ contribute</a>.</p>
     return page("Chromarchy: Omarchy on Chromebooks", body, 0)
 
 
-def board_page(b):
+def fix_list(b, fixes):
+    """Fixes whose applies_to matches this board by board name or platform."""
+    rows = []
+    for fx in sorted(fixes, key=lambda f: (f["priority"], f["id"])):
+        at = fx.get("applies_to", {})
+        if at.get("board") and b["board"] not in at["board"]:
+            continue
+        if at.get("platform") and b["platform"] not in at["platform"]:
+            continue
+        labels = []
+        if fx["kind"] == "tweak":
+            labels.append("optional tweak")
+        if fx["status"] == "experimental":
+            labels.append("experimental")
+        if b["board"] in fx.get("verified_on", []):
+            labels.append("verified on this board")
+        extra = f' <span class="count">({", ".join(labels)})</span>' if labels else ""
+        cond = " Only on machines with the matching parts." if at.get("tags") else ""
+        rows.append(f'<li><a href="{REPO}/tree/main/fixes/{fx["id"]}"><code>{fx["id"]}</code></a>: '
+                    f'{html.escape(fx["title"])}{extra}.{cond}</li>')
+    if not rows:
+        return ""
+    return ("<h2>Fixes that apply</h2><p><code>chromarchy plan</code> shows which of these your machine "
+            "needs.</p><ul>" + "".join(rows) + "</ul>")
+
+
+def board_page(b, fixes=()):
     readme = (ROOT / "boards" / b["board"] / "README.md").read_text(encoding="utf-8")
     readme_html = md_to_html(readme)
     reports = sorted(b["_reports"], key=lambda r: as_date(r["submitted"]), reverse=True)
@@ -219,6 +246,7 @@ def board_page(b):
 <div class="status-line">{badge(b['_level'])} <span>{LEVELS[b['_level']][1]}</span></div>
 <article class="prose">{readme_html}</article>
 <section class="prose">{matrix}
+{fix_list(b, fixes)}
 <p><a href="{REPO}/tree/main/boards/{b['board']}">Edit this page on GitHub</a></p></section>"""
     return page(f"{b['board']}: {b['names'][0]} | Chromarchy", body, 2, f"Omarchy on the {b['names'][0]}")
 
@@ -261,6 +289,26 @@ def main():
             continue
         r["_path"] = str(f.relative_to(ROOT))
         boards[r["board"]]["_reports"].append(r)
+    fix_schema = json.loads((ROOT / "schemas/fix.schema.json").read_text())
+    fixes = []
+    for f in sorted((ROOT / "fixes").glob("*/fix.json")):
+        rel = f.relative_to(ROOT)
+        try:
+            fx = json.loads(f.read_text(encoding="utf-8"))
+            jsonschema.validate(fx, fix_schema)
+        except (ValueError, jsonschema.ValidationError) as e:
+            errors.append(f"{rel}: {getattr(e, 'message', e)}")
+            continue
+        if fx["id"] != f.parent.name:
+            errors.append(f"{rel}: id '{fx['id']}' does not match its folder")
+        if fx.get("package_dir") and not (ROOT / fx["package_dir"] / "PKGBUILD").exists():
+            errors.append(f"{rel}: package_dir {fx['package_dir']} has no PKGBUILD")
+        if fx.get("packages") and not fx.get("package_dir"):
+            errors.append(f"{rel}: packages given without package_dir")
+        for vb in fx.get("verified_on", []):
+            if vb not in boards:
+                errors.append(f"{rel}: verified_on board '{vb}' has no boards/ entry")
+        fixes.append(fx)
     if errors:
         print("Validation failed:\n  " + "\n  ".join(errors), file=sys.stderr)
         return 1
@@ -275,7 +323,7 @@ def main():
     for name, b in boards.items():
         d = out / "boards" / name
         shutil.copytree(ROOT / "boards" / name, d, ignore=shutil.ignore_patterns("*.yaml", "*.md"))
-        (d / "index.html").write_text(board_page(b), encoding="utf-8")
+        (d / "index.html").write_text(board_page(b, fixes), encoding="utf-8")
     contrib = md_to_html((ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8"))
     (out / "contribute").mkdir()
     (out / "contribute/index.html").write_text(
@@ -283,12 +331,12 @@ def main():
     index = {"generated": today.isoformat(), "boards": [
         {k: v for k, v in b.items() if not k.startswith("_")} | {
             "support_level": b["_level"], "report_count": len(b["_reports"])}
-        for b in boards.values()]}
+        for b in boards.values()], "fixes": fixes}
     (out / "index.json").write_text(json.dumps(index, indent=1, default=str), encoding="utf-8")
     if (ROOT / "install").exists():
         shutil.copy(ROOT / "install", out / "install")
     (out / ".nojekyll").write_text("")
-    print(f"Built {len(boards)} boards into {out}")
+    print(f"Built {len(boards)} boards and {len(fixes)} fixes into {out}")
     return 0
 
 

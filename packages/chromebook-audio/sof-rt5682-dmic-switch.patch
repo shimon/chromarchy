@@ -1,0 +1,94 @@
+--- a/ucm2/conf.d/sof-rt5682/HiFi.conf
++++ b/ucm2/conf.d/sof-rt5682/HiFi.conf
+@@ -103,29 +103,73 @@
+ 	}
+ ]
+ 
+-SectionDevice."Mic1" {
+-	Comment "Internal Microphone 1"
+-
+-	Value {
+-		CapturePriority 100
+-		CapturePCM "hw:${CardId},${var:dmicpcm}"
+-		CaptureChannels 4
++# Chromarchy: screebo wires its only mic pair to DMIC channels 2-3, so
++# Mic1 (channels 0-1) records silence there. Leave it out on that board.
++If.mic1_present {
++	Condition {
++		Type RegexMatch
++		Regex "^[Ss]creebo$"
++		String "$${sys:class/dmi/id/product_name}"
+ 	}
+-	Macro.pcm_split.SplitPCMDevice {
+-		Name "dmic_stereo_in"
+-		Direction Capture
+-		Device "${var:dmicpcm}"
+-		HWChannels 4
+-		Channels 2
+-		Channel0 0
+-		Channel1 1
+-		ChannelPos0 FL
+-		ChannelPos1 FR
++	False {
++		SectionDevice."Mic1" {
++			Comment "Internal Microphone 1"
++
++			# Chromarchy: Meteor Lake (IPC4) topologies add a 'Dmic0 Capture Switch'
++			# that starts off, so the built-in mics record silence (seen on screebo).
++			If.dmic_switch {
++				Condition {
++					Type ControlExists
++					Control "name='Dmic0 Capture Switch'"
++				}
++				True.EnableSequence [
++					cset "name='Dmic0 Capture Switch' on"
++				]
++			}
++
++			Value {
++				CapturePriority 100
++				CapturePCM "hw:${CardId},${var:dmicpcm}"
++				CaptureChannels 4
++			}
++			Macro.pcm_split.SplitPCMDevice {
++				Name "dmic_stereo_in"
++				Direction Capture
++				Device "${var:dmicpcm}"
++				HWChannels 4
++				Channels 2
++				Channel0 0
++				Channel1 1
++				ChannelPos0 FL
++				ChannelPos1 FR
++			}
++		}
+ 	}
+ }
+ 
+ SectionDevice."Mic2" {
+-    Comment "Internal Microphone 2"
++	# Chromarchy: on screebo this is the only internal mic, so drop the "2".
++	If.mic2_name {
++		Condition {
++			Type RegexMatch
++			Regex "^[Ss]creebo$"
++			String "$${sys:class/dmi/id/product_name}"
++		}
++		True.Comment "Internal Microphone"
++		False.Comment "Internal Microphone 2"
++	}
++
++	# Chromarchy: Meteor Lake (IPC4) topologies add a 'Dmic0 Capture Switch'
++	# that starts off, so the built-in mics record silence (seen on screebo).
++	If.dmic_switch {
++		Condition {
++			Type ControlExists
++			Control "name='Dmic0 Capture Switch'"
++		}
++		True.EnableSequence [
++			cset "name='Dmic0 Capture Switch' on"
++		]
++	}
+ 
+     Value {
+         CapturePriority 100

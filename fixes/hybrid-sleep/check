@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Needed when hibernation works and chromebook-hybrid-sleep is not current. Read-only.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+
+hib=1
+if have omarchy-hibernation-available; then
+  omarchy-hibernation-available >/dev/null 2>&1 || hib=0
+else
+  grep -qw disk <<<"$(readf /sys/power/state)" || hib=0
+  grep -q 'resume=' <<<"$(readf /proc/cmdline)" || hib=0
+fi
+if (( ! hib )); then
+  echo "Hibernation is not set up: run omarchy-hibernation-setup and reboot first"
+  exit 2
+fi
+if pkg_all_current "$(fix_json .package_dir)" chromebook-hybrid-sleep; then
+  echo "chromebook-hybrid-sleep is installed"
+  exit 0
+fi
+echo "Lid close does a plain suspend; a power loss while asleep loses the session"
+exit 1
