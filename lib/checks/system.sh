@@ -66,9 +66,10 @@ check_system() {
     if [[ $exec_start == *--config-file=* ]]; then
       res system thermald ok "thermald uses an explicit config, not the ChromeOS DPTF tables"
     elif [[ -e $R/run/thermald/thermal-conf.xml.auto ]]; then
-      if [[ -d $CHROMARCHY_HOME/fixes/${ID_BOARD}-thermald ]]; then
+      if [[ -f $CHROMARCHY_HOME/fixes/thermald-package-guard/fix.json ]] &&
+         jq -e --arg b "$ID_BOARD" '.applies_to.board | index($b)' "$CHROMARCHY_HOME/fixes/thermald-package-guard/fix.json" >/dev/null; then
         res system thermald warn "thermald applies the ChromeOS DPTF tables, which can hold PL1 below the firmware default" \
-          "Fix available: ${ID_BOARD}-thermald (see chromarchy plan)."
+          "Fix available: thermald-package-guard (see chromarchy plan)."
       else
         res system thermald info "thermald applies the ChromeOS DPTF tables (thermal-conf.xml.auto)" \
           "On redrix these held PL1 at 13 W under load. Watch PL1 under sustained load if performance seems low."

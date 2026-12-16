@@ -305,6 +305,12 @@ def main():
             errors.append(f"{rel}: package_dir {fx['package_dir']} has no PKGBUILD")
         if fx.get("packages") and not fx.get("package_dir"):
             errors.append(f"{rel}: packages given without package_dir")
+        # Name fixes after what they do: a board name in the id reads as
+        # "not for you" to owners of every other board it may help.
+        for bn in boards:
+            if bn in fx["id"].split("-"):
+                errors.append(f"{rel}: id '{fx['id']}' names the board '{bn}'; name it after what it fixes "
+                              "and use applies_to.board to limit it")
         for vb in fx.get("verified_on", []):
             if vb not in boards:
                 errors.append(f"{rel}: verified_on board '{vb}' has no boards/ entry")

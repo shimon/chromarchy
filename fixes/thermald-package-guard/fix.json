@@ -1,5 +1,5 @@
 {
-  "id": "redrix-thermald",
+  "id": "thermald-package-guard",
   "title": "thermald guards only the CPU package instead of the ChromeOS DPTF tables",
   "feature": "system",
   "kind": "repair",
@@ -10,9 +10,9 @@
       "redrix"
     ]
   },
-  "package_dir": "packages/redrix-thermald",
+  "package_dir": "packages/chromebook-thermald-guard",
   "packages": [
-    "redrix-thermald"
+    "chromebook-thermald-guard"
   ],
   "needs_reboot": false,
   "risk": "low",

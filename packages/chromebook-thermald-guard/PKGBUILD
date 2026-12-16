@@ -1,0 +1,38 @@
+# thermald without the ChromeOS DPTF tables. Measured on redrix (HP Elite
+# Dragonfly Chromebook); other boards whose DPTF tables throttle early can use
+# it too once someone measures them. Replaces omarchy-redrix's redrix-thermald.
+#
+# Omarchy installs thermald on Intel laptops. On REDRIX it exports coreboot's
+# DPTF passive trips (DDR sensor 45 C) into thermal-conf.xml.auto and, under
+# sustained load, holds PL1 at 13 W while the package sits around 64 C.
+# Dropping --adaptive does not help: thermald still exports the ACPI tables
+# unless it is given its own config file. This package does exactly that,
+# with a config that only guards the CPU package at 90 C.
+#
+# Measured (12-thread load, PD charger): 13 W -> ~1.53 GHz all-core, package
+# ~64 C; 15 W -> ~1.75-1.8 GHz, package ~71 C. Bursts (PL2 55 W) unchanged.
+
+pkgname=chromebook-thermald-guard
+pkgver=20261216
+pkgrel=2
+pkgdesc="Run thermald with a CPU-package-only guard instead of the ChromeOS DPTF tables (Chromebooks)"
+arch=('any')
+url="https://github.com/shimon/chromarchy"
+license=('MIT')
+depends=('thermald')
+conflicts=('redrix-tweaks' 'redrix-thermald')
+replaces=('redrix-thermald')
+install=chromebook-thermald-guard.install
+source=('LICENSE'
+        '10-chromebook-package-guard.conf'
+        'thermal-conf.xml')
+sha256sums=('cd26e2e741e41e2e4f3b3c72b640ead05de1cca4b67ed94224b9d43799411336'
+            '0ce4ed03807313191b40103475e3a9dbe096844b92bcc79a07d206e2634c8146'
+            'df51cba08a1704072df2336051ac9a467867bc4646d724f60015d3ba80b056bf')
+
+package() {
+  install -Dm644 10-chromebook-package-guard.conf \
+    "$pkgdir/usr/lib/systemd/system/thermald.service.d/10-chromebook-package-guard.conf"
+  install -Dm644 thermal-conf.xml "$pkgdir/usr/share/chromebook-thermald-guard/thermal-conf.xml"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,36 +1,39 @@
-# Internal MIPI webcam on the HP Elite Dragonfly Chromebook (REDRIX):
-# IPU6 ISYS + libcamera software ISP (GPU-accelerated) + PipeWire.
+# Internal MIPI webcams on Intel Chromebooks: IPU ISYS + libcamera software
+# ISP (GPU-accelerated) + PipeWire. Proven on redrix (Alder Lake, IPU6).
 #
 # - pulls in the libcamera PipeWire plugin and IPA modules
 # - udev rule giving the desktop user access to /dev/dma_heap/system
-# - colour tuning for the OV5675 sensor variant (some units ship a Hi-556
-#   instead; the file is simply not used there)
+# - colour tuning for the OV5675 sensor (measured on redrix); libcamera only
+#   reads it on machines with that sensor
+#
+# Replaces omarchy-redrix's redrix-camera, which held the same files.
 #
 # Browsers additionally need the WebRtcPipeWireCamera feature; see
 # the browser-video-flags fix in Chromarchy.
 
-pkgname=redrix-camera
+pkgname=chromebook-camera
 pkgver=20261216
-pkgrel=1
-pkgdesc="Webcam support (libcamera/PipeWire) and OV5675 tuning for the HP Elite Dragonfly Chromebook"
+pkgrel=2
+pkgdesc="Webcam support for Chromebook MIPI cameras (libcamera, PipeWire, dma-heap access, OV5675 tuning)"
 arch=('any')
 url="https://github.com/shimon/chromarchy"
 license=('MIT')
 depends=('pipewire-libcamera' 'libcamera-ipa')
 optdepends=('libcamera-tools: cam for testing the webcam from a terminal')
-conflicts=('redrix-tweaks')
+conflicts=('redrix-tweaks' 'redrix-camera')
+replaces=('redrix-camera')
 backup=('etc/libcamera/ipa/simple/ov5675.yaml')
-install=redrix-camera.install
+install=chromebook-camera.install
 source=('LICENSE'
-        '70-redrix-camera-dma-heap.rules'
+        '70-chromebook-camera-dma-heap.rules'
         'ov5675.yaml')
 sha256sums=('cd26e2e741e41e2e4f3b3c72b640ead05de1cca4b67ed94224b9d43799411336'
             '34010a3884c12b7e7874cff83ee1756b4b11707cfdc7c571bdd895555b4ce6c0'
             '4c0ea29f44aac8cb244cbd566aed24a17a85ddd5c9797ec947eae8b62bbb754d')
 
 package() {
-  install -Dm644 70-redrix-camera-dma-heap.rules \
-    "$pkgdir/usr/lib/udev/rules.d/70-redrix-camera-dma-heap.rules"
+  install -Dm644 70-chromebook-camera-dma-heap.rules \
+    "$pkgdir/usr/lib/udev/rules.d/70-chromebook-camera-dma-heap.rules"
   install -Dm644 ov5675.yaml "$pkgdir/etc/libcamera/ipa/simple/ov5675.yaml"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

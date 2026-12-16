@@ -29,7 +29,7 @@ check_camera() {
         res camera libcamera ok "pipewire-libcamera installed"
       else
         res camera libcamera fail "pipewire-libcamera not installed: apps cannot see the camera" \
-          "sudo pacman -S pipewire-libcamera libcamera-ipa (redrix: fix redrix-camera)."
+          "Experimental fix available: camera-libcamera (proven on redrix; see chromarchy plan)."
       fi
     fi
     if [[ -e $R/dev/dma_heap/system ]]; then
@@ -37,7 +37,7 @@ check_camera() {
         res camera dma-heap ok "/dev/dma_heap/system is accessible (software ISP buffers)"
       else
         res camera dma-heap fail "/dev/dma_heap/system is not accessible to you" \
-          "libcamera's software ISP needs it: a udev uaccess rule (in redrix-camera) fixes it; log out and in after."
+          "libcamera's software ISP needs it. Fix: camera-libcamera (a udev uaccess rule); log out and in after."
       fi
     fi
     local dir tuning=""

@@ -53,6 +53,18 @@ pkg_build_install() {
   done < <(cd "$build" && makepkg --packagelist 2>/dev/null)
   (( ${#files[@]} == $# )) || { err "could not find built packages for: $*"; return 1; }
   for f in "${files[@]}"; do [[ -f $f ]] || { err "missing $f"; return 1; }; done
+  # Packages renamed from omarchy-redrix list the old name in replaces=().
+  # pacman -U ignores replaces= and stops on the conflict, so remove the old
+  # package first (its files come straight back from the new one).
+  local old
+  local -a olds=()
+  for old in $(sed -n "s/^[[:space:]]*replaces=(\(.*\))/\1/p" "$src/PKGBUILD" | tr -d "'\""); do
+    pacman -Q "$old" >/dev/null 2>&1 && olds+=("$old")
+  done
+  if (( ${#olds[@]} )); then
+    say "-- Removing ${olds[*]}, which $name replaces"
+    pkg_remove "${olds[@]}" || return 1
+  fi
   say "-- Installing: $*"
   # No --noconfirm: pacman asks before replacing a conflicting package (such as
   # omarchy-redrix's chromebook-audio-cros), which --noconfirm would refuse.
