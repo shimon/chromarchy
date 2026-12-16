@@ -1,0 +1,97 @@
+# Chromebook audio for Omarchy, packaged from WeirdTreeThing's work.
+#
+# WeirdTreeThing's chromebook-linux-audio (setup-audio) is the community audio
+# fix for Chromebooks, but it refuses to run on Omarchy. Chromarchy therefore
+# repackages the same files, per SoC platform, from two upstream repositories
+# pinned to reviewed commits:
+#   - alsa-ucm-conf-cros: ChromeOS-derived ALSA UCM profiles (BSD-3-Clause)
+#   - chromebook-linux-audio: modprobe and WirePlumber configs, and downstream
+#     SOF topology files (BSD-3-Clause)
+# Both licences are installed under /usr/share/licenses/<pkgname>/. All credit
+# for the audio work goes to WeirdTreeThing and contributors.
+#
+# Please report Omarchy audio problems to Chromarchy
+# (https://github.com/shimon/chromarchy/issues), never to WeirdTreeThing's
+# repositories: they do not support Omarchy.
+#
+# Split packages:
+#   chromebook-audio-ucm  UCM profiles + WirePlumber tweaks; all SOF platforms
+#   chromebook-audio-adl  Alder Lake / Raptor Lake / Alder Lake-N / Twin Lake
+#   chromebook-audio-mtl  Meteor Lake
+# Downstream topology files go to /usr/lib/firmware/updates/, which the kernel
+# searches before /usr/lib/firmware, so sof-firmware's own files are never
+# overwritten and removing the package restores them.
+#
+# The AVS configs (Skylake, Kaby Lake, Apollo Lake) are deliberately not
+# packaged: on boards with a MAX98357A amp the AVS driver has no volume
+# limiter. See chromebook-speaker-guard.
+#
+# To update: bump the commits and pkgver, review the upstream diff, rebuild.
+
+pkgbase=chromebook-audio
+pkgname=(chromebook-audio-ucm chromebook-audio-adl chromebook-audio-mtl)
+pkgver=20261216
+pkgrel=1
+arch=('any')
+url="https://github.com/shimon/chromarchy"
+license=('BSD-3-Clause')
+makedepends=('git')
+_ucm_commit=109a49349d5a9cd1a3a3e42c88da67453bc35ce9    # alsa-ucm-conf-cros, 2026-09-24
+_script_commit=84b700e271145df82ae71d0497af11705a2bb166 # chromebook-linux-audio, 2026-10-05
+source=("alsa-ucm-conf-cros::git+https://github.com/WeirdTreeThing/alsa-ucm-conf-cros.git#commit=${_ucm_commit}"
+        "chromebook-linux-audio::git+https://github.com/WeirdTreeThing/chromebook-linux-audio.git#commit=${_script_commit}")
+sha256sums=('SKIP' 'SKIP')
+
+_licenses() {
+  install -Dm644 "$srcdir/alsa-ucm-conf-cros/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.alsa-ucm-conf-cros"
+  install -Dm644 "$srcdir/chromebook-linux-audio/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.chromebook-linux-audio"
+}
+
+package_chromebook-audio-ucm() {
+  pkgdesc="ChromeOS UCM profiles and WirePlumber config for Chromebook SOF audio (from WeirdTreeThing)"
+  depends=('alsa-ucm-conf' 'alsa-utils' 'wireplumber')
+  conflicts=('chromebook-audio-cros')
+  replaces=('chromebook-audio-cros')
+  install=chromebook-audio-ucm.install
+
+  # These only add card/codec directories that alsa-ucm-conf does not ship;
+  # pacman reports a file conflict if that ever changes.
+  install -d "$pkgdir/usr/share/alsa/ucm2"
+  cp -r --no-preserve=ownership "$srcdir/alsa-ucm-conf-cros/ucm2/." "$pkgdir/usr/share/alsa/ucm2/"
+  find "$pkgdir/usr/share/alsa/ucm2" -type d -exec chmod 755 {} +
+  find "$pkgdir/usr/share/alsa/ucm2" -type f -exec chmod 644 {} +
+
+  install -Dm644 -t "$pkgdir/usr/share/wireplumber/wireplumber.conf.d/" \
+    "$srcdir/chromebook-linux-audio/conf/common/51-disable-pro-audio.conf" \
+    "$srcdir/chromebook-linux-audio/conf/common/51-increase-headroom.conf"
+  _licenses
+}
+
+package_chromebook-audio-adl() {
+  pkgdesc="DMIC config and SOF topology fix for Alder Lake Chromebook audio (from WeirdTreeThing)"
+  depends=("chromebook-audio-ucm=$pkgver-$pkgrel" 'sof-firmware')
+  install=chromebook-audio-adl.install
+
+  # No NHLT table on ADL/TWL: force the 4-channel internal mic array, as ChromeOS does.
+  install -Dm644 "$srcdir/chromebook-linux-audio/conf/sof/adl-sof.conf" \
+    "$pkgdir/usr/lib/modprobe.d/chromebook-adl-sof.conf"
+  # Upstream sof-adl-rt1019-rt5682 topology is broken; use the ChromeOS one.
+  install -Dm644 "$srcdir/chromebook-linux-audio/blobs/adl/sof-adl-rt1019-rt5682.tplg" \
+    "$pkgdir/usr/lib/firmware/updates/intel/sof-tplg/sof-adl-rt1019-rt5682.tplg"
+  _licenses
+}
+
+package_chromebook-audio-mtl() {
+  pkgdesc="SOF driver selection and topology fixes for Meteor Lake Chromebook audio (from WeirdTreeThing)"
+  depends=("chromebook-audio-ucm=$pkgver-$pkgrel" 'sof-firmware')
+  install=chromebook-audio-mtl.install
+
+  # Select the SOF driver (snd_intel_dspcfg dsp_driver=3).
+  install -Dm644 "$srcdir/chromebook-linux-audio/conf/sof/snd-sof.conf" \
+    "$pkgdir/usr/lib/modprobe.d/chromebook-mtl-sof.conf"
+  # Upstream MTL topologies for these codecs are broken; use the ChromeOS ones.
+  install -Dm644 -t "$pkgdir/usr/lib/firmware/updates/intel/sof-ace-tplg/" \
+    "$srcdir/chromebook-linux-audio/blobs/mtl/sof-mtl-rt5650.tplg" \
+    "$srcdir/chromebook-linux-audio/blobs/mtl/sof-mtl-rt1019-rt5682.tplg"
+  _licenses
+}

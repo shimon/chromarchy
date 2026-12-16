@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Install the package, first removing omarchy-redrix's redrix-charge-limit, which it
+# replaces (pacman -U does not act on replaces=, and the conflict would stop it).
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+
+if have pacman && pacman -Q redrix-charge-limit >/dev/null 2>&1; then
+  say "-- Removing redrix-charge-limit (from omarchy-redrix); this fix replaces it"
+  pkg_remove redrix-charge-limit
+fi
+mapfile -t pkgs < <(fix_json '.packages[]')
+pkg_build_install "$(fix_json .package_dir)" "${pkgs[@]}"

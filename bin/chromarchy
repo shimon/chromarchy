@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# chromarchy: check and fix Omarchy on Chromebooks.
+# https://github.com/shimon/chromarchy
+set -uo pipefail
+export LC_ALL=C
+
+CHROMARCHY_HOME=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
+export CHROMARCHY_HOME
+
+# shellcheck source=lib/common.sh
+source "$CHROMARCHY_HOME/lib/common.sh"
+# shellcheck source=lib/identify.sh
+source "$CHROMARCHY_HOME/lib/identify.sh"
+# shellcheck source=lib/check.sh
+source "$CHROMARCHY_HOME/lib/check.sh"
+# shellcheck source=lib/pkg.sh
+source "$CHROMARCHY_HOME/lib/pkg.sh"
+# shellcheck source=lib/fixes.sh
+source "$CHROMARCHY_HOME/lib/fixes.sh"
+# shellcheck source=lib/report.sh
+source "$CHROMARCHY_HOME/lib/report.sh"
+
+usage() {
+  cat <<EOF
+chromarchy $CHROMARCHY_VERSION: check and fix Omarchy on Chromebooks
+
+Usage: chromarchy [command]
+
+  (no command)        check, plan, offer the repairs, verify, offer a report
+  check [--json]      identify the machine and test every feature (read-only)
+  plan [--json]       list the fixes for this machine (read-only)
+  fix [--yes] [id..]  apply the planned repairs, or the fixes named
+  revert <id>         undo one fix
+  verify              check again and compare with the first run
+  report [--yes]      write this machine's report and submit it
+  context             machine-readable snapshot for a coding agent
+  agent               how to hand what is left to a coding agent
+  update              update this checkout (git pull)
+  version, help
+
+Check results are kept in $STATE_DIR.
+EOF
+}
+
+cmd_context() {
+  local ident latest applied kernlog
+  ident=$(identify_json)
+  latest=$(cat "$STATE_DIR/latest.json" 2>/dev/null || run_checks "$ident")
+  applied=$(applied_json)
+  kernlog=$(journalctl -k -b --no-pager 2>/dev/null \
+    | grep -iE 'sof|snd|i915|xe |xe:|ipu|cros|firmware|error|fail' | tail -n 200)
+  jq -n --argjson m "$ident" --argjson c "$latest" --argjson a "$applied" --arg k "$kernlog" \
+    --argjson p "$(plan_json "$ident")" \
+    '{machine: $m, check: $c, applied: $a,
+      plan: ($p | map({id, title, group, state, reason})), kernel_log: ($k | split("\n"))}'
+}
+
+cmd_agent() {
+  cat <<EOF
+Chromarchy has done what it knows how to do. To work on what is left with a
+coding agent (Claude Code, Codex, opencode, or any tool that reads AGENTS.md):
+
+  cd $CHROMARCHY_HOME
+  claude            # or: codex, opencode ...
+
+and ask it to "do the chromarchy procedure on this machine". AGENTS.md tells
+it the steps and the safety rules; 'chromarchy context' gives it the facts.
+When something works, it turns the change into a fix under fixes/ and opens
+one pull request with the fix and your report, after you have seen the diff.
+EOF
+}
+
+cmd_update() {
+  git -C "$CHROMARCHY_HOME" pull --ff-only
+}
+
+cmd_main() {
+  head1 "Chromarchy $CHROMARCHY_VERSION: checking this machine (read-only)"
+  cmd_check
+  local plan n
+  plan=$(plan_json "$(identify_json)")
+  print_plan <<<"$plan"
+  n=$(jq '[.[] | select(.group == "repair")] | length' <<<"$plan")
+  if (( n > 0 )); then
+    say ""
+    if ask_yn "Apply these $n repair(s)?" n; then
+      cmd_fix --yes
+    else
+      say "Nothing changed. Apply them later with: chromarchy fix"
+    fi
+  fi
+  say ""
+  if ask_yn "Write and send this machine's report now? It helps the next owner." n; then
+    cmd_report
+  else
+    say "When you are ready: chromarchy report"
+  fi
+}
+
+main() {
+  local cmd=${1:-}
+  [[ $# -gt 0 ]] && shift
+  case $cmd in
+    version | --version | -V) say "chromarchy $CHROMARCHY_VERSION"; return 0 ;;
+    help | --help | -h) usage; return 0 ;;
+  esac
+  if (( EUID == 0 )); then
+    die "run chromarchy as your own user, not root; it asks for sudo when a fix needs it"
+  fi
+  ensure_jq
+  case $cmd in
+    "") cmd_main ;;
+    check) cmd_check "$@" ;;
+    plan) cmd_plan "$@" ;;
+    fix) cmd_fix "$@" ;;
+    revert) cmd_revert "$@" ;;
+    verify) [[ ${1:-} == -h || ${1:-} == --help ]] && { say "Usage: chromarchy verify"; return 0; }; cmd_verify ;;
+    report) cmd_report "$@" ;;
+    context) cmd_context "$@" ;;
+    agent) cmd_agent ;;
+    update) cmd_update ;;
+    *) usage >&2; return 2 ;;
+  esac
+}
+
+main "$@"

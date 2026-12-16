@@ -1,0 +1,21 @@
+# shellcheck shell=bash
+# pacman install script for chromebook-audio-adl
+
+post_install() {
+  # Apply the UCM BootSequence (on some boards, such as REDRIX, it sets the
+  # speaker amp volume caps and current limits) and save it so alsa-restore
+  # keeps it across boots.
+  if command -v alsactl >/dev/null 2>&1; then
+    alsactl init >/dev/null 2>&1
+    alsactl store >/dev/null 2>&1
+  fi
+  echo ":: chromebook-audio-adl: reboot so the SOF driver reloads with the new"
+  echo "   settings, then check that PipeWire shows Speaker/Headphones outputs"
+  echo "   instead of 'Dummy Output' (chromarchy check)."
+}
+
+post_upgrade() {
+  echo ":: chromebook-audio-adl: if this upgrade changed the topology or modprobe"
+  echo "   config, reboot; if UCM profiles changed, run"
+  echo "   'sudo alsactl init && sudo alsactl store'."
+}

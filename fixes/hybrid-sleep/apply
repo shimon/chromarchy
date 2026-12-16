@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Install the package, first removing omarchy-redrix's redrix-hybrid-sleep, which it
+# replaces (pacman -U does not act on replaces=, and the conflict would stop it).
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+
+if have pacman && pacman -Q redrix-hybrid-sleep >/dev/null 2>&1; then
+  say "-- Removing redrix-hybrid-sleep (from omarchy-redrix); this fix replaces it"
+  pkg_remove redrix-hybrid-sleep
+fi
+mapfile -t pkgs < <(fix_json '.packages[]')
+pkg_build_install "$(fix_json .package_dir)" "${pkgs[@]}"

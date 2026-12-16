@@ -1,0 +1,341 @@
+#!/usr/bin/env bash
+# Run chromarchy against fake machines: no hardware, no root, no network.
+#
+# Builds a fake /sys, /proc, /dev, /etc and /run for each machine under a temp
+# dir (CHROMARCHY_SYSROOT), puts stub commands (pactl, vainfo, pacman, sudo...)
+# first on PATH, and checks that check, plan and report behave.
+#
+# Usage: tests/run [-v]     (-v prints each command's output)
+
+# Stubs are written as literal scripts, and pass/fail always succeed:
+# shellcheck disable=SC2015,SC2016
+set -uo pipefail
+export LC_ALL=C
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+CLI=$ROOT/bin/chromarchy
+VERBOSE=0
+[[ ${1:-} == -v ]] && VERBOSE=1
+
+passes=0 fails=0 skips=0
+pass() { printf 'PASS %s\n' "$1"; passes=$((passes + 1)); }
+fail() { printf 'FAIL %s\n' "$1"; [[ -n ${2:-} ]] && printf '     %s\n' "$2"; fails=$((fails + 1)); }
+skip() { printf 'SKIP %s (%s)\n' "$1" "$2"; skips=$((skips + 1)); }
+
+command -v jq >/dev/null || { echo "tests/run needs jq" >&2; exit 2; }
+[[ -x $CLI ]] || { echo "tests/run: $CLI not found or not executable" >&2; exit 2; }
+
+WORK=$(mktemp -d)
+[[ -n ${KEEP:-} ]] && echo "Keeping $WORK" || trap 'rm -rf "$WORK"' EXIT
+
+# --- helpers to build a fake machine ------------------------------------------
+put() { # put ROOT PATH CONTENT
+  mkdir -p "$(dirname "$1$2")"
+  printf '%s\n' "$3" >"$1$2"
+}
+acpi() { mkdir -p "$1/sys/bus/acpi/devices/$2:00"; }
+
+common_machine() { # parts every Chromebook here has
+  local r=$1
+  put "$r" /sys/class/dmi/id/sys_vendor Google
+  put "$r" /sys/class/dmi/id/bios_version MrChromebox-2603.2
+  put "$r" /proc/meminfo "MemTotal:       15990000 kB"
+  put "$r" /etc/os-release $'NAME="Arch Linux"\nID=arch\nBUILD_ID=omarchy'
+  # Display: eDP panel on i915, backlight
+  put "$r" /sys/class/drm/card1-eDP-1/status connected
+  mkdir -p "$r/sys/bus/pci/drivers/i915" "$r/sys/class/drm/card1/device"
+  ln -s "$r/sys/bus/pci/drivers/i915" "$r/sys/class/drm/card1/device/driver"
+  put "$r" /sys/class/backlight/intel_backlight/brightness 400
+  put "$r" /sys/class/backlight/intel_backlight/max_brightness 1000
+  # Wi-Fi (Intel) and Bluetooth
+  mkdir -p "$r/sys/class/net/wlan0/wireless" "$r/sys/class/net/lo"
+  put "$r" /sys/class/net/wlan0/device/vendor 0x8086
+  put "$r" /sys/class/net/wlan0/operstate up
+  mkdir -p "$r/sys/class/bluetooth/hci0"
+  # Keyboard with a Vivaldi top row, keyboard backlight
+  put "$r" /sys/bus/serio/devices/serio0/function_row_physmap "EA E9 E8 E7 E6 E5 E4 E3 E2 A0 AE B0"
+  put "$r" /sys/class/leds/chromeos::kbd_backlight/brightness 0
+  # Sleep: s2idle, one successful suspend with S0ix residency
+  put "$r" /sys/power/mem_sleep "[s2idle]"
+  put "$r" /sys/power/state "freeze mem disk"
+  put "$r" /sys/power/suspend_stats/success 1
+  put "$r" /sys/power/suspend_stats/fail 0
+  put "$r" /sys/devices/system/cpu/cpuidle/low_power_idle_system_residency_us 123456789
+  put "$r" /proc/cmdline "root=/dev/nvme0n1p2 rw quiet"
+  # Power: battery and a USB-PD charger
+  put "$r" /sys/class/power_supply/BAT0/capacity 80
+  put "$r" /sys/class/power_supply/BAT0/status Charging
+  put "$r" /sys/class/power_supply/CROS_USBPD_CHARGER0/online 1
+  put "$r" /sys/class/power_supply/CROS_USBPD_CHARGER0/usb_type "C [PD] PD_PPS"
+  put "$r" /sys/class/power_supply/CROS_USBPD_CHARGER0/voltage_now 20000000
+  put "$r" /sys/class/power_supply/CROS_USBPD_CHARGER0/current_max 3250000
+  mkdir -p "$r/sys/class/typec/port0" "$r/sys/class/typec/port1"
+  mkdir -p "$r/sys/class/chromeos/cros_ec" "$r/dev"
+  : >"$r/dev/cros_ec"
+}
+
+make_redrix() { # Alder Lake, SOF rt5682 + 4x MAX98390, OV5675, cros_fp
+  local r=$1
+  common_machine "$r"
+  put "$r" /sys/class/dmi/id/product_name Redrix
+  put "$r" /sys/class/dmi/id/product_family Google_Brya
+  put "$r" /proc/cpuinfo $'processor\t: 0\nmodel name\t: 12th Gen Intel(R) Core(TM) i5-1245U'
+  put "$r" /proc/asound/cards $' 0 [sofrt5682      ]: sof-rt5682 - sof-rt5682\n                      Google-Redrix-rev2\n 1 [Loopback       ]: Loopback - Loopback'
+  acpi "$r" MX98390; acpi "$r" RTL5682; acpi "$r" OVTI5675; acpi "$r" GOOG0007
+  mkdir -p "$r/sys/module/snd_sof_intel_hda_generic/parameters" "$r/usr/lib/firmware/intel/sof"
+  put "$r" /sys/module/snd_sof_intel_hda_generic/parameters/dmic_num 4
+  mkdir -p "$r/sys/bus/i2c/devices/i2c-OVTI5675:00"
+  : >"$r/dev/cros_fp"
+  mkdir -p "$r/sys/class/chromeos/cros_fp"
+  put "$r" /sys/class/power_supply/BAT0/charge_control_end_threshold 100
+  put "$r" /sys/class/power_supply/BAT0/charge_control_start_threshold 0
+  put "$r" /sys/class/net/wlan0/device/device 0x51f0
+  put "$r" /proc/bus/input/devices $'I: Bus=0011 Vendor=0001 Product=0001 Version=ab83\nN: Name="AT Translated Set 2 keyboard"\n\nI: Bus=0018 Vendor=27c6 Product=0f00 Version=0100\nN: Name="ELAN2513:00 04F3:4058 Touchscreen"\n\nI: Bus=0018 Vendor=093a Product=0255 Version=0100\nN: Name="PIXA2303:00 093A:0255 Touchpad"\n'
+  mkdir -p "$r/sys/bus/pci/devices/0000:00:14.5"
+  put "$r" /sys/bus/pci/devices/0000:00:14.5/class 0x080501
+}
+
+make_screebo() { # Meteor Lake (rex), audio not set up yet: no sound card
+  local r=$1
+  common_machine "$r"
+  put "$r" /sys/class/dmi/id/product_name Screebo
+  put "$r" /sys/class/dmi/id/product_family Google_Rex
+  put "$r" /proc/cpuinfo $'processor\t: 0\nmodel name\t: Intel(R) Core(TM) Ultra 5 115U'
+  put "$r" /proc/asound/cards "--- no soundcards ---"
+  acpi "$r" GOOG0007
+  put "$r" /sys/class/net/wlan0/device/device 0x7e40
+  put "$r" /proc/bus/input/devices $'I: Bus=0011 Vendor=0001 Product=0001 Version=ab83\nN: Name="AT Translated Set 2 keyboard"\n\nI: Bus=0018 Vendor=04f3 Product=3282 Version=0100\nN: Name="ELAN0000:00 04F3:3282 Touchpad"\n'
+  # A USB (UVC) camera. In sysfs, bus/usb/devices entries are symlinks, so
+  # <interface>/.. is the USB device with idVendor/idProduct.
+  mkdir -p "$r/sys/devices/usb3/3-6/3-6:1.0" "$r/sys/bus/usb/devices"
+  put "$r" /sys/devices/usb3/3-6/idVendor 0bda
+  put "$r" /sys/devices/usb3/3-6/idProduct 5634
+  put "$r" "/sys/devices/usb3/3-6/3-6:1.0/bInterfaceClass" 0e
+  ln -s "$r/sys/devices/usb3/3-6" "$r/sys/bus/usb/devices/3-6"
+  ln -s "$r/sys/devices/usb3/3-6/3-6:1.0" "$r/sys/bus/usb/devices/3-6:1.0"
+}
+
+# --- stub commands ----------------------------------------------------------------
+make_stubs() {
+  local b=$1
+  mkdir -p "$b"
+  stub() { printf '#!/usr/bin/env bash\n%s\n' "$2" >"$b/$1"; chmod +x "$b/$1"; }
+  stub pactl '[[ ${FAKE_AUDIO:-0} == 1 ]] || exit 1
+case "$*" in
+  *"list sinks"*) printf "Sink #1\n\tName: alsa_output.pci-0000_00_1f.3-platform-sof_rt5682.HiFi__Speaker__sink\n\tDescription: Speaker\n\tPorts:\n\t\t[Out] Speaker: Speaker\nSink #2\n\tDescription: Headphones\n\tPorts:\n\t\t[Out] Headphones: Headphones\n" ;;
+  *"list sources"*) printf "Source #3\n\tDescription: Digital Microphone\n\tPorts:\n\t\t[In] Mic1: Digital Microphone\n" ;;
+esac'
+  stub wpctl 'exit 1'
+  stub vainfo 'printf "vainfo: Driver version: Intel iHD driver for Intel(R) Gen Graphics - 25.3.0\n      VAProfileH264Main               :	VAEntrypointVLD\n      VAProfileHEVCMain               :	VAEntrypointVLD\n      VAProfileAV1Profile0            :	VAEntrypointVLD\n"'
+  stub alsaucm '[[ ${FAKE_UCM:-0} == 1 ]] || { echo "alsaucm: error failed to open sound card" >&2; exit 1; }
+echo "  0: HiFi"'
+  stub systemctl 'case "$1" in is-active) echo inactive; exit 3 ;; is-enabled) echo disabled; exit 1 ;; show) echo "" ;; *) exit 1 ;; esac'
+  stub journalctl 'exit 0'
+  stub pacman 'if [[ $1 == -Q && -n ${2:-} ]]; then case $2 in mesa) echo "mesa 1:26.0.1-1" ;; pipewire) echo "pipewire 1:1.6.0-1" ;; sof-firmware) echo "sof-firmware 2025.12-1" ;; *) echo "error: package \x27$2\x27 was not found" >&2; exit 1 ;; esac; else exit 1; fi'
+  stub hyprctl 'exit 1'
+  stub busctl 'exit 1'
+  stub omarchy-version 'echo 3.2.0'
+  stub sudo 'echo "sudo is disabled in tests" >&2; exit 1'
+  stub pkexec 'echo "pkexec is disabled in tests" >&2; exit 1'
+  stub makepkg 'echo "makepkg is disabled in tests" >&2; exit 1'
+  stub gh 'echo "gh is disabled in tests" >&2; exit 1'
+  stub amixer 'exit 1'
+  stub fprintd-list 'exit 1'
+  stub rfkill 'exit 0'
+  stub lsusb 'exit 0'
+  stub lspci 'exit 0'
+}
+
+STUBS=$WORK/stubs
+make_stubs "$STUBS"
+
+# run_cli MACHINE ARGS... -> stdout in $OUT, rc in $RC
+run_cli() {
+  local m=$1; shift
+  local log=$WORK/$m.log
+  OUT=$(env -i \
+    PATH="$STUBS:/usr/local/bin:/usr/bin:/bin" \
+    HOME="$WORK/$m-home" \
+    XDG_CONFIG_HOME="$WORK/$m-home/.config" \
+    TERM=dumb NO_COLOR=1 LANG=C.UTF-8 \
+    CHROMARCHY_SYSROOT="$WORK/$m" \
+    CHROMARCHY_STATE="$WORK/$m-state" \
+    CHROMARCHY_KERNEL="${KERNEL:-6.19.2-arch1-1}" \
+    CHROMARCHY_UPSTREAM=chromarchy-test/does-not-exist \
+    FAKE_AUDIO="${FAKE_AUDIO:-0}" FAKE_UCM="${FAKE_UCM:-0}" \
+    "$CLI" "$@" </dev/null 2>"$log")
+  RC=$?
+  if (( VERBOSE )); then
+    printf -- '--- %s: chromarchy %s (rc %s)\n%s\n' "$m" "$*" "$RC" "$OUT"
+    cat "$log"
+  fi
+}
+
+feature_is() { # feature_is LABEL JSON FEATURE EXPECTED...
+  local label=$1 json=$2 f=$3; shift 3
+  local got
+  got=$(jq -r --arg f "$f" '.features[$f] // "missing"' <<<"$json")
+  local e
+  for e in "$@"; do [[ $got == "$e" ]] && { pass "$label: $f is $got"; return; }; done
+  fail "$label: $f is $got, expected ${*// / or }" \
+    "$(jq -c --arg f "$f" '[.results[] | select(.feature == $f)]' <<<"$json")"
+}
+
+have_fix() { [[ -f $ROOT/fixes/$1/fix.json ]]; }
+
+# --- redrix: audio fixed and working ----------------------------------------------------
+make_redrix "$WORK/redrix"
+mkdir -p "$WORK/redrix-home"
+
+FAKE_AUDIO=1 FAKE_UCM=1 run_cli redrix check --json
+if jq -e . >/dev/null 2>&1 <<<"$OUT"; then
+  pass "redrix: check --json is valid JSON (rc $RC)"
+  J=$OUT
+  [[ $(jq -r .machine.board <<<"$J") == redrix ]] && pass "redrix: board detected" ||
+    fail "redrix: board is $(jq -r .machine.board <<<"$J")"
+  [[ $(jq -r .machine.platform <<<"$J") == adl ]] && pass "redrix: platform adl" ||
+    fail "redrix: platform is $(jq -r .machine.platform <<<"$J")"
+  [[ $(jq -r '.machine.firmware.mrchromebox' <<<"$J") == true ]] && pass "redrix: MrChromebox firmware" ||
+    fail "redrix: firmware not recognised"
+  jq -e '.machine.tags | index("max98390") and index("ov5675") and index("cros_fp") and index("sof")' >/dev/null <<<"$J" &&
+    pass "redrix: components tagged (max98390, ov5675, cros_fp, sof)" ||
+    fail "redrix: component tags" "$(jq -c .machine.tags <<<"$J")"
+  feature_is redrix "$J" speakers ok
+  feature_is redrix "$J" microphone ok
+  feature_is redrix "$J" headphones ok
+  feature_is redrix "$J" display ok
+  feature_is redrix "$J" gpu_video ok warn
+  feature_is redrix "$J" wifi ok
+  if jq -e '.results[] | select(.check | test("error|stopped")) | select(.status == "unknown")' >/dev/null <<<"$J" ||
+     jq -e '.results[] | select(.message | test("stopped with an error"))' >/dev/null <<<"$J"; then
+    fail "redrix: a probe crashed" "$(jq -c '[.results[] | select(.message | test("stopped with an error"))]' <<<"$J")"
+  else
+    pass "redrix: no probe crashed"
+  fi
+else
+  fail "redrix: check --json did not print JSON (rc $RC)" "$(head -c 400 <<<"$OUT"; tail -5 "$WORK/redrix.log")"
+fi
+[[ -f $WORK/redrix-state/baseline.json ]] && pass "redrix: baseline saved" || fail "redrix: no baseline.json in state dir"
+[[ -f $WORK/redrix-state/latest.json ]] && pass "redrix: latest saved" || fail "redrix: no latest.json in state dir"
+
+# A second check must not overwrite the baseline.
+cp "$WORK/redrix-state/baseline.json" "$WORK/baseline.before" 2>/dev/null
+FAKE_AUDIO=1 FAKE_UCM=1 run_cli redrix check --json
+cmp -s "$WORK/baseline.before" "$WORK/redrix-state/baseline.json" && pass "redrix: baseline kept on second run" ||
+  fail "redrix: baseline changed on second run"
+
+# Human output must not crash either.
+FAKE_AUDIO=1 FAKE_UCM=1 run_cli redrix check
+grep -q 'Speakers' <<<"$OUT" && pass "redrix: human-readable check output" ||
+  fail "redrix: human-readable check output missing sections (rc $RC)" "$(tail -5 "$WORK/redrix.log")"
+
+# A fix "is offered" when the plan says it matches this machine (plans also list
+# fixes that do not apply, marked matches: false).
+offered() { jq -e --arg id "$1" '[.. | objects | select(.id? == $id and .matches != false)] | length > 0' >/dev/null <<<"$2"; }
+
+# Plan: the Alder Lake audio fix applies (already-working audio may make it 'not needed').
+run_cli redrix plan --json
+if jq -e . >/dev/null 2>&1 <<<"$OUT"; then
+  pass "redrix: plan --json is valid JSON (rc $RC)"
+  if have_fix audio-sof-adl; then
+    offered audio-sof-adl "$OUT" &&
+      pass "redrix: plan lists audio-sof-adl" || fail "redrix: plan does not list audio-sof-adl" "$(head -c 400 <<<"$OUT")"
+  else
+    skip "redrix: plan lists audio-sof-adl" "fixes/audio-sof-adl not written yet"
+  fi
+  if have_fix audio-sof-mtl; then
+    offered audio-sof-mtl "$OUT" &&
+      fail "redrix: plan offers the Meteor Lake audio fix on Alder Lake" || pass "redrix: no Meteor Lake fix on Alder Lake"
+  fi
+else
+  fail "redrix: plan --json did not print JSON (rc $RC)" "$(head -c 400 <<<"$OUT"; tail -5 "$WORK/redrix.log")"
+fi
+
+# Report: generated without questions, valid against the schema.
+run_cli redrix report --yes
+rep=$(find "$WORK/redrix-state" "$WORK/redrix-home" -name '*.yaml' -newer "$WORK/redrix-state/baseline.json" 2>/dev/null | head -1)
+if [[ -n $rep ]]; then
+  pass "redrix: report written ($(basename "$rep"), rc $RC)"
+  if python3 -c 'import yaml, jsonschema' 2>/dev/null; then
+    if verr=$(python3 - "$rep" "$ROOT/schemas/report.schema.json" 2>&1 <<'EOF'
+import json, sys, yaml, jsonschema
+report = json.loads(json.dumps(yaml.safe_load(open(sys.argv[1])), default=str))
+jsonschema.validate(report, json.load(open(sys.argv[2])))
+assert report["board"] == "redrix", report["board"]
+print("ok")
+EOF
+    ); then
+      pass "redrix: report matches schemas/report.schema.json"
+    else
+      fail "redrix: report does not validate" "$(tail -3 <<<"$verr")"
+    fi
+    grep -qiE 'hostname|[0-9a-f]{2}(:[0-9a-f]{2}){5}' "$rep" && fail "redrix: report may contain a hostname or MAC" ||
+      pass "redrix: report has no hostname or MAC"
+  else
+    skip "redrix: report schema validation" "python3 yaml/jsonschema not installed"
+  fi
+else
+  fail "redrix: report --yes wrote no YAML file (rc $RC)" "$(head -c 300 <<<"$OUT"; tail -5 "$WORK/redrix.log")"
+fi
+
+# --- screebo: Meteor Lake, no sound card yet ---------------------------------------------
+make_screebo "$WORK/screebo"
+mkdir -p "$WORK/screebo-home"
+run_cli screebo check --json
+if jq -e . >/dev/null 2>&1 <<<"$OUT"; then
+  pass "screebo: check --json is valid JSON (rc $RC)"
+  J=$OUT
+  [[ $(jq -r .machine.board <<<"$J") == screebo ]] && pass "screebo: board detected" ||
+    fail "screebo: board is $(jq -r .machine.board <<<"$J")"
+  [[ $(jq -r .machine.platform <<<"$J") == mtl ]] && pass "screebo: platform mtl" ||
+    fail "screebo: platform is $(jq -r .machine.platform <<<"$J")"
+  feature_is screebo "$J" speakers fail
+  feature_is screebo "$J" microphone fail
+  feature_is screebo "$J" display ok
+  feature_is screebo "$J" touchpad ok
+  (( RC != 0 )) && pass "screebo: check exits non-zero when something fails" ||
+    fail "screebo: check exited 0 with failures"
+  jq -e '.results[] | select(.message | test("stopped with an error"))' >/dev/null <<<"$J" &&
+    fail "screebo: a probe crashed" "$(jq -c '[.results[] | select(.message | test("stopped with an error"))]' <<<"$J")" ||
+    pass "screebo: no probe crashed"
+else
+  fail "screebo: check --json did not print JSON (rc $RC)" "$(head -c 400 <<<"$OUT"; tail -5 "$WORK/screebo.log")"
+fi
+
+# Old kernel is a warning, not a crash.
+KERNEL=6.12.1-arch1-1 run_cli screebo check --json --no-save
+jq -e '.results[] | select(.check == "kernel" and .status == "warn")' >/dev/null 2>&1 <<<"$OUT" &&
+  pass "screebo: old kernel warns" || fail "screebo: old kernel not flagged"
+
+run_cli screebo plan --json
+if jq -e . >/dev/null 2>&1 <<<"$OUT"; then
+  pass "screebo: plan --json is valid JSON (rc $RC)"
+  if have_fix audio-sof-mtl; then
+    m=$(jq -c '[.. | objects | select(.id? == "audio-sof-mtl" and .matches != false)][0] // empty' <<<"$OUT")
+    if [[ -n $m ]]; then
+      pass "screebo: plan lists audio-sof-mtl"
+      jq -e '.. | strings | select(. == "experimental")' >/dev/null <<<"$m" &&
+        pass "screebo: audio-sof-mtl marked experimental" || fail "screebo: audio-sof-mtl not marked experimental" "$m"
+    else
+      fail "screebo: plan does not list audio-sof-mtl" "$(head -c 400 <<<"$OUT")"
+    fi
+  else
+    skip "screebo: plan lists audio-sof-mtl" "fixes/audio-sof-mtl not written yet"
+  fi
+  if have_fix audio-sof-adl; then
+    offered audio-sof-adl "$OUT" &&
+      fail "screebo: plan offers the Alder Lake audio fix on Meteor Lake" || pass "screebo: no Alder Lake fix on Meteor Lake"
+  fi
+else
+  fail "screebo: plan --json did not print JSON (rc $RC)" "$(head -c 400 <<<"$OUT"; tail -5 "$WORK/screebo.log")"
+fi
+
+# check never needs root and never writes outside its state dir.
+before=$(find "$WORK/screebo" -newer "$WORK/screebo-state/baseline.json" 2>/dev/null | wc -l)
+run_cli screebo check --no-save
+after=$(find "$WORK/screebo" -newer "$WORK/screebo-state/baseline.json" 2>/dev/null | wc -l)
+(( after == before )) && pass "screebo: check wrote nothing to the fake system" ||
+  fail "screebo: check changed files under the fake sysroot"
+
+printf '\n%d passed, %d failed, %d skipped\n' "$passes" "$fails" "$skips"
+(( fails == 0 ))

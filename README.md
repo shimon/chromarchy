@@ -14,7 +14,8 @@ what owners have learned so that you can:
    sleep, keys and more, and applies the known fixes in priority order.
 3. **Fix what is not known yet** with the coding agent of your choice, and send the fix back as a pull request.
 
-> Status: early. The board gallery and guides are live; the `chromarchy` command is being built.
+> Status: early. The board gallery is live and the first version of the `chromarchy` command is here. Its fixes are
+> proven on redrix (Alder Lake); everything else is new and needs testing on real machines.
 
 **Site:** <https://shimon.github.io/chromarchy/> · **Contribute:** [CONTRIBUTING.md](CONTRIBUTING.md) ·
 **Coding agents:** [AGENTS.md](AGENTS.md)
@@ -24,7 +25,32 @@ what owners have learned so that you can:
 1. **Install UEFI firmware.** Enable developer mode, disable firmware write protection, and flash
    [MrChromebox's UEFI Full ROM](https://docs.mrchromebox.tech/docs/fwscript.html). Back up the stock firmware first.
 2. **Install Omarchy** from a USB stick, as on any laptop.
-3. **Run Chromarchy** to get everything working smoothly, then file your report so the next owner knows what to expect.
+3. **Run Chromarchy** to get everything working smoothly, then file your report so the next owner knows what to expect:
+
+   ```sh
+   curl -fsSL https://shimon.github.io/chromarchy/install | bash
+   ```
+
+## The chromarchy command
+
+The installer clones this repository to `~/.local/share/chromarchy`, links `chromarchy` into `~/.local/bin` and runs
+it. Running `chromarchy` with no arguments does the whole pipeline: check, plan, ask once, fix, verify, offer a report.
+Each stage is also a subcommand:
+
+| Command | Does | Changes the system |
+| --- | --- | --- |
+| `chromarchy check [--json]` | Identify the board and its parts, probe every feature, print OK/WARN/FAIL with hints. The first run is saved as the baseline. | No, and never needs root |
+| `chromarchy plan [--json]` | List the fixes for this machine: repairs, experimental fixes, optional tweaks | No |
+| `chromarchy fix [--yes] [id...]` | Apply the planned repairs (or the fixes named), then re-check | Yes, after one confirmation |
+| `chromarchy revert <id>` | Undo one fix (`pacman -R` for packaged fixes) | Yes |
+| `chromarchy verify` | Check again and compare each feature with the baseline | No |
+| `chromarchy report` | Write your report from the baseline and the latest check, then open a pull request (with `gh`) or give you a link | No |
+| `chromarchy context` | Machine facts, check results and kernel log lines for a coding agent | No |
+| `chromarchy update` | Pull the latest fixes and board data | Only its own checkout |
+
+Fixes live in `fixes/<id>/` and anything that installs files is a pacman package in `packages/`, built locally with
+`makepkg` so you can read every recipe. Third-party files are fetched at pinned commits; see [NOTICE.md](NOTICE.md).
+How to write a fix: [docs/fixes.md](docs/fixes.md).
 
 ## Contributing
 
@@ -37,6 +63,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Path | What |
 | --- | --- |
+| `bin/chromarchy`, `lib/` | The command and its probes (`lib/checks/`) |
+| `fixes/<id>/` | Fix modules: `fix.json` plus optional `check`, `apply`, `revert` scripts |
+| `packages/<pkg>/` | PKGBUILDs for files that fixes install |
+| `install` | The `curl \| bash` installer, also served from the site |
+| `tests/run` | Runs the command against fake machines |
 | `boards/<board>/` | Board metadata (`board.yaml`), buyer's and installer's guide, picture |
 | `reports/<board>/` | Owner reports, one YAML file each ([template](reports/TEMPLATE.yaml)) |
 | `schemas/` | JSON Schemas that CI validates boards and reports against |

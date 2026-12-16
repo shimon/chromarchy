@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Chromarchy installer: curl -fsSL https://shimon.github.io/chromarchy/install | bash
+#
+# Clones (or updates) the Chromarchy repo to ~/.local/share/chromarchy, puts
+# `chromarchy` on your PATH and runs it. Changes nothing else: every fix asks
+# before it touches the system.
+#
+# Environment:
+#   CHROMARCHY_REPO    git URL to clone (default: https://github.com/shimon/chromarchy.git)
+#   CHROMARCHY_REF     branch or tag to use (default: main)
+#   CHROMARCHY_DIR     where to keep the checkout (default: ~/.local/share/chromarchy)
+#   CHROMARCHY_NO_RUN  set to 1 to install without running chromarchy
+#
+# Everything runs inside main(), called on the last line, so a partly
+# downloaded script does nothing.
+
+main() {
+  set -euo pipefail
+
+  local repo=${CHROMARCHY_REPO:-https://github.com/shimon/chromarchy.git}
+  local ref=${CHROMARCHY_REF:-main}
+  local dir=${CHROMARCHY_DIR:-$HOME/.local/share/chromarchy}
+  local bindir=$HOME/.local/bin
+
+  step() { printf ':: %s\n' "$*"; }
+  fail() { printf 'chromarchy install: %s\n' "$*" >&2; exit 1; }
+  has_tty() { { : </dev/tty; } 2>/dev/null; }
+
+  (( EUID != 0 )) || fail "run this as your normal user, not root. It asks for sudo itself when a fix needs it."
+  [[ $(uname -m) == x86_64 ]] || fail "only x86_64 Chromebooks are supported for now (found $(uname -m))."
+  command -v pacman >/dev/null 2>&1 || fail "pacman not found. Chromarchy is for Omarchy (Arch Linux)."
+
+  local missing=() tool
+  for tool in git jq; do
+    command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
+  done
+  if (( ${#missing[@]} )); then
+    step "Chromarchy needs: ${missing[*]}"
+    step "Install with: sudo pacman -S --needed ${missing[*]}"
+    local answer=""
+    if has_tty; then
+      printf 'Run that now? [y/N] ' >/dev/tty
+      read -r answer </dev/tty || answer=""
+    fi
+    [[ $answer == [yY]* ]] || fail "install ${missing[*]} and run this again."
+    sudo pacman -S --needed "${missing[@]}"
+  fi
+
+  if [[ -d $dir/.git ]]; then
+    [[ -x $dir/bin/chromarchy ]] || fail "$dir exists but is not a Chromarchy checkout; move it away or set CHROMARCHY_DIR."
+    step "Updating $dir to $ref"
+    if [[ -n $(git -C "$dir" status --porcelain --untracked-files=no) ]]; then
+      fail "$dir has local changes; commit or stash them (git -C $dir stash), then run this again."
+    fi
+    git -C "$dir" fetch --quiet --tags origin "$ref"
+    if git -C "$dir" show-ref --verify --quiet "refs/tags/$ref"; then
+      git -C "$dir" -c advice.detachedHead=false checkout --quiet "refs/tags/$ref"
+    else
+      if git -C "$dir" show-ref --verify --quiet "refs/heads/$ref"; then
+        git -C "$dir" checkout --quiet "$ref"
+      else
+        git -C "$dir" checkout --quiet -b "$ref" FETCH_HEAD
+      fi
+      git -C "$dir" merge --quiet --ff-only FETCH_HEAD ||
+        fail "$dir has diverged from $ref; remove it or reset it to origin/$ref."
+    fi
+  elif [[ -e $dir ]]; then
+    fail "$dir exists but is not a git checkout; move it away or set CHROMARCHY_DIR."
+  else
+    step "Cloning $repo ($ref) into $dir"
+    mkdir -p "$(dirname "$dir")"
+    git clone --quiet --branch "$ref" "$repo" "$dir"
+  fi
+
+  mkdir -p "$bindir"
+  ln -sfn "$dir/bin/chromarchy" "$bindir/chromarchy"
+  step "Installed: $bindir/chromarchy -> $dir/bin/chromarchy"
+  case ":$PATH:" in
+    *":$bindir:"*) ;;
+    *) step "Note: $bindir is not on your PATH; add it, or run $bindir/chromarchy" ;;
+  esac
+
+  if [[ ${CHROMARCHY_NO_RUN:-} == 1 ]]; then
+    step "Done. Run: chromarchy"
+    return 0
+  fi
+  if has_tty; then
+    step "Running chromarchy (checks first; nothing changes without your yes)"
+    "$dir/bin/chromarchy" </dev/tty
+  else
+    step "No terminal for questions, so running only the read-only check"
+    "$dir/bin/chromarchy" check || true
+    step "Next: run 'chromarchy' in a terminal to see and apply fixes, then 'chromarchy report'."
+  fi
+}
+
+main "$@"

@@ -1,0 +1,26 @@
+{
+  "id": "audio-sof-mtl",
+  "title": "Chromebook audio for Meteor Lake (UCM profiles, SOF driver, topology fixes)",
+  "feature": "speakers",
+  "kind": "repair",
+  "status": "experimental",
+  "priority": 10,
+  "applies_to": {
+    "platform": [
+      "mtl"
+    ]
+  },
+  "package_dir": "packages/chromebook-audio",
+  "packages": [
+    "chromebook-audio-ucm",
+    "chromebook-audio-mtl"
+  ],
+  "needs_reboot": true,
+  "risk": "low",
+  "verified_on": [],
+  "description": "Installs the ChromeOS-derived UCM profiles, selects the SOF audio driver (dsp_driver=3) and ships fixed SOF topologies for rt5650 and rt1019 + rt5682 boards, as WeirdTreeThing's setup-audio does on Meteor Lake. Not yet confirmed on a Meteor Lake board running Omarchy.",
+  "credits": [
+    "WeirdTreeThing/chromebook-linux-audio (BSD-3-Clause)",
+    "WeirdTreeThing/alsa-ucm-conf-cros (BSD-3-Clause)"
+  ]
+}

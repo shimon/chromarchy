@@ -1,0 +1,35 @@
+# Battery charge window for ChromeOS-EC laptops running MrChromebox firmware
+# (tested: HP Elite Dragonfly Chromebook / REDRIX). Formerly redrix-charge-limit
+# in omarchy-redrix; it replaces that package. Uses the kernel's
+# cros-charge-control driver (charge_control_{start,end}_threshold on BAT0).
+#
+# Opt-in: defaults to stop at 80 %, resume below 75 %. Edit
+# /etc/chromebook-charge-limit.conf to change; removing the package restores
+# charging to 100 %.
+
+pkgname=chromebook-charge-limit
+pkgver=20261216
+pkgrel=1
+pkgdesc="Battery charge window (default 75-80 %) via cros-charge-control for ChromeOS-EC laptops"
+arch=('any')
+url="https://github.com/shimon/chromarchy"
+license=('MIT')
+conflicts=('redrix-charge-limit' 'redrix-tweaks')
+replaces=('redrix-charge-limit')
+backup=('etc/chromebook-charge-limit.conf')
+install=chromebook-charge-limit.install
+source=('LICENSE'
+        'apply'
+        '71-chromebook-charge-limit.rules'
+        'chromebook-charge-limit.conf')
+sha256sums=('cd26e2e741e41e2e4f3b3c72b640ead05de1cca4b67ed94224b9d43799411336'
+            '6be84ab46401d3b6f462a975860a8efd8f65bca99cc931421b5968065f2747bc'
+            'a282602d5deddefeec899a930c100f55a46478c31eb4b23e50a38da2b7dc3860'
+            '0c222e6a5363aa9206799a6dea6746b7a9ab71592e972649b19f86a411dd95c7')
+
+package() {
+  install -Dm755 apply "$pkgdir/usr/lib/chromebook-charge-limit/apply"
+  install -Dm644 71-chromebook-charge-limit.rules "$pkgdir/usr/lib/udev/rules.d/71-chromebook-charge-limit.rules"
+  install -Dm644 chromebook-charge-limit.conf "$pkgdir/etc/chromebook-charge-limit.conf"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

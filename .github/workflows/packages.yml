@@ -1,0 +1,84 @@
+name: Fixes and packages
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck fix scripts and pacman install files
+        run: |
+          shopt -s nullglob
+          shellcheck -x -s bash fixes/*/check fixes/*/apply fixes/*/revert fixes/*/enable-auth \
+            fixes/*/*.sh packages/*/*.install
+      - name: Every fix.json parses, matches its directory and points at a real package
+        run: |
+          status=0
+          for f in fixes/*/fix.json; do
+            dir=$(basename "$(dirname "$f")")
+            id=$(jq -er .id "$f") || { echo "::error file=$f::invalid JSON or no id"; status=1; continue; }
+            [ "$id" = "$dir" ] || { echo "::error file=$f::id '$id' does not match directory '$dir'"; status=1; }
+            pd=$(jq -r '.package_dir // empty' "$f")
+            if [ -n "$pd" ] && [ ! -f "$pd/PKGBUILD" ]; then
+              echo "::error file=$f::package_dir $pd has no PKGBUILD"; status=1
+            fi
+            for s in check apply revert; do
+              if [ -e "fixes/$dir/$s" ] && [ ! -x "fixes/$dir/$s" ]; then
+                echo "::error file=fixes/$dir/$s::not executable"; status=1
+              fi
+            done
+          done
+          exit $status
+
+  makepkg:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [chromebook-audio, chromebook-speaker-guard, redrix-thermald, redrix-camera,
+                  chromebook-charge-limit, chromebook-hybrid-sleep]
+    steps:
+      - name: Install build tools
+        run: pacman -Syu --noconfirm --needed git namcap
+      - uses: actions/checkout@v4
+      - name: Build (dependency check skipped; packages are data-only)
+        run: |
+          useradd -m builder
+          chown -R builder "$GITHUB_WORKSPACE"
+          cd "packages/${{ matrix.package }}"
+          su builder -c "makepkg --nodeps --noconfirm"
+      - name: List package contents
+        run: |
+          cd "packages/${{ matrix.package }}"
+          for p in *.pkg.tar.zst; do echo "== $p"; pacman -Qlp "$p" | grep -v '/$'; done
+      - name: namcap
+        run: |
+          cd "packages/${{ matrix.package }}"
+          namcap PKGBUILD *.pkg.tar.zst || true
+
+  libfprint-crfpmoc:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and test dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git namcap libgcc glib2 libgudev libgusb openssl pixman \
+            glib2-devel gobject-introspection gtk-doc meson python-cairo python-gobject systemd cairo umockdev
+      - name: Build and run libfprint's test suite
+        run: |
+          useradd -m builder
+          chown -R builder "$GITHUB_WORKSPACE"
+          cd packages/libfprint-crfpmoc
+          su builder -c "makepkg --noconfirm"
+      - name: namcap
+        run: |
+          cd packages/libfprint-crfpmoc
+          namcap PKGBUILD *.pkg.tar.zst || true

@@ -1,0 +1,16 @@
+{
+  "id": "browser-video-flags",
+  "title": "Chromium and Chrome: hardware video decode (and PipeWire camera on MIPI webcams)",
+  "feature": "gpu_video",
+  "kind": "repair",
+  "status": "stable",
+  "priority": 30,
+  "applies_to": {},
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": [
+    "redrix"
+  ],
+  "description": "Merges VA-API video decode and encode features into the single --enable-features line Chromium honours in ~/.config/chromium-flags.conf (and chrome-flags.conf). On machines with a MIPI webcam it also enables WebRtcPipeWireCamera, without which browsers get no picture. Backs up each file it changes; quit and restart the browser afterwards.",
+  "credits": []
+}

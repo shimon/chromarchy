@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Merge the wanted features into the one --enable-features line Chromium honours,
+# keeping every feature already there. Backs up each file it changes.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+# shellcheck source=common.sh
+source "$(dirname "$0")/common.sh"
+
+mapfile -t wanted < <(wanted_features)
+changed=0
+while IFS= read -r b; do
+  file=${b#*:}
+  if flags_ok "$file"; then
+    say "-- $(basename "$file"): already up to date"
+    continue
+  fi
+  changed=1
+  if [[ ! -f $file ]]; then
+    say "-- Creating $file"
+    mkdir -p "$(dirname "$file")" "$STATE"
+    printf -- '--enable-features=%s\n' "$(IFS=,; echo "${wanted[*]}")" >"$file"
+    grep -qxF "$file" "$CREATED_LIST" 2>/dev/null || echo "$file" >>"$CREATED_LIST"
+    continue
+  fi
+  # Union of every feature on any --enable-features line, plus ours.
+  merged=$(sed -n 's/^--enable-features=//p' "$file" | tr ',' '\n' | cat - <(printf '%s\n' "${wanted[@]}") |
+    awk 'NF && !seen[$0]++' | paste -sd,)
+  say "-- $(basename "$file"): --enable-features=$merged"
+  backup_file "$file"
+  tmp=$(mktemp "$file.XXXXXX")
+  # Keep the position of the first --enable-features line; drop the others.
+  awk -v line="--enable-features=$merged" '
+    /^--enable-features=/ { if (!done) { print line; done = 1 }; next }
+    { print }
+    END { if (!done) print line }' "$file" >"$tmp"
+  mv "$tmp" "$file"
+done < <(browser_files)
+(( changed )) && say "   Fully quit and restart the browser for the flags to apply."
+exit 0

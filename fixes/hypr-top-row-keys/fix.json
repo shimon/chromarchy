@@ -1,0 +1,20 @@
+{
+  "id": "hypr-top-row-keys",
+  "title": "Hyprland bindings for the Chromebook Fullscreen and Overview keys",
+  "feature": "top_row_keys",
+  "kind": "tweak",
+  "status": "stable",
+  "priority": 80,
+  "applies_to": {
+    "tags": [
+      "cros_keyboard"
+    ]
+  },
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": [
+    "redrix"
+  ],
+  "description": "Binds the top-row Fullscreen key to full screen, Overview to the app launcher and Shift+Overview to the Omarchy menu, in ~/.config/hypr/bindings.lua. Backs up the file and rolls back if Hyprland reports a config error.",
+  "credits": []
+}

@@ -1,0 +1,27 @@
+{
+  "id": "redrix-camera",
+  "title": "Webcam for the HP Elite Dragonfly Chromebook (libcamera, PipeWire, OV5675 tuning)",
+  "feature": "camera",
+  "kind": "repair",
+  "status": "stable",
+  "priority": 50,
+  "applies_to": {
+    "board": [
+      "redrix"
+    ]
+  },
+  "package_dir": "packages/redrix-camera",
+  "packages": [
+    "redrix-camera"
+  ],
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": [
+    "redrix"
+  ],
+  "description": "Pulls in libcamera's PipeWire plugin, gives the desktop user access to /dev/dma_heap/system for the software ISP, and installs a colour tuning for the OV5675 sensor. Browsers also need the browser-video-flags fix to use the camera.",
+  "credits": [
+    "The dma-heap udev rule mirrors one shipped by Omarchy (MIT)",
+    "Tuning structure follows libcamera's uncalibrated.yaml (CC0-1.0)"
+  ]
+}

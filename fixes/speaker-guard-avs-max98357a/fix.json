@@ -1,0 +1,30 @@
+{
+  "id": "speaker-guard-avs-max98357a",
+  "title": "Keep the AVS MAX98357A speaker driver off (speaker safety)",
+  "feature": "speakers",
+  "kind": "repair",
+  "status": "stable",
+  "priority": 0,
+  "applies_to": {
+    "platform": [
+      "skl",
+      "kbl",
+      "apl"
+    ],
+    "tags": [
+      "max98357a"
+    ]
+  },
+  "package_dir": "packages/chromebook-speaker-guard",
+  "packages": [
+    "chromebook-speaker-guard"
+  ],
+  "needs_reboot": true,
+  "risk": "low",
+  "confirm": "speaker",
+  "verified_on": [],
+  "description": "The MAX98357A amplifier has no volume limiter, and on the AVS driver loud audio can permanently damage the speakers. This blacklists the AVS machine driver for that amp, which turns the internal speakers off. Headphones and HDMI audio keep working.",
+  "credits": [
+    "Rule from WeirdTreeThing/chromebook-linux-audio, conf/avs/avs-max98357a.conf (BSD-3-Clause)"
+  ]
+}

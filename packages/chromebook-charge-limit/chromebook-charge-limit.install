@@ -1,0 +1,25 @@
+# shellcheck shell=bash
+# pacman install script for chromebook-charge-limit
+
+post_install() {
+  # Settings from omarchy-redrix's redrix-charge-limit are not carried over.
+  local old
+  for old in /etc/redrix-charge-limit.conf /etc/redrix-charge-limit.conf.pacsave; do
+    [ -f "$old" ] && echo ":: chromebook-charge-limit: copy any custom START/END from $old to /etc/chromebook-charge-limit.conf"
+  done
+  /usr/lib/chromebook-charge-limit/apply
+  echo ":: chromebook-charge-limit: charging now stops at the END value in"
+  echo "   /etc/chromebook-charge-limit.conf (default 80 %, resumes below 75 %)."
+}
+
+post_upgrade() {
+  /usr/lib/chromebook-charge-limit/apply
+}
+
+post_remove() {
+  # Back to the firmware default: always charge to 100 %.
+  B=/sys/class/power_supply/BAT0
+  [ -w "$B/charge_control_start_threshold" ] && echo 0 > "$B/charge_control_start_threshold"
+  [ -w "$B/charge_control_end_threshold" ] && echo 100 > "$B/charge_control_end_threshold"
+  return 0
+}

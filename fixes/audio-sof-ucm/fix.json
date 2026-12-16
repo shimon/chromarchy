@@ -1,0 +1,28 @@
+{
+  "id": "audio-sof-ucm",
+  "title": "Chromebook audio UCM profiles (Comet Lake, Jasper Lake, Gemini Lake, Tiger Lake)",
+  "feature": "speakers",
+  "kind": "repair",
+  "status": "experimental",
+  "priority": 10,
+  "applies_to": {
+    "platform": [
+      "cml",
+      "jsl",
+      "glk",
+      "tgl"
+    ]
+  },
+  "package_dir": "packages/chromebook-audio",
+  "packages": [
+    "chromebook-audio-ucm"
+  ],
+  "needs_reboot": true,
+  "risk": "low",
+  "verified_on": [],
+  "description": "Installs the ChromeOS-derived UCM profiles and WirePlumber tweaks, which is all WeirdTreeThing's setup-audio does on these platforms with MrChromebox firmware. Not yet confirmed on Omarchy.",
+  "credits": [
+    "WeirdTreeThing/chromebook-linux-audio (BSD-3-Clause)",
+    "WeirdTreeThing/alsa-ucm-conf-cros (BSD-3-Clause)"
+  ]
+}
