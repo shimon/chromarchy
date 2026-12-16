@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install jq and Python libraries
-        run: sudo apt-get update && sudo apt-get install -y jq python3-yaml python3-jsonschema
+      - name: Install jq, Lua and Python libraries
+        run: sudo apt-get update && sudo apt-get install -y jq python3-yaml python3-jsonschema lua5.4
       - name: Run chromarchy against fake machines
         run: tests/run

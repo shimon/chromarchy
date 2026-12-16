@@ -45,6 +45,7 @@ Each stage is also a subcommand:
 | `chromarchy revert <id>` | Undo one fix (`pacman -R` for packaged fixes) | Yes |
 | `chromarchy verify` | Check again and compare each feature with the baseline | No |
 | `chromarchy report` | Write your report from the baseline and the latest check, then open a pull request (with `gh`) or give you a link | No |
+| `chromarchy keys [show\|default\|test\|on\|off\|remove]` | The keyboard map: what each top-row key does, which keys set screen and keyboard brightness, a live key test, the default map (Fullscreen, Overview, Screenshot) and opt-in tweaks (launcher as Ctrl, Left Ctrl and Right Alt as Super, Right Ctrl as push-to-talk) | Only your Hyprland config, with backups |
 | `chromarchy context` | Machine facts, check results and kernel log lines for a coding agent | No |
 | `chromarchy update` | Pull the latest fixes and board data | Only its own checkout |
 

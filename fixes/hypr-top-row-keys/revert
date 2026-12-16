@@ -1,28 +1,14 @@
 #!/usr/bin/env bash
 # shellcheck source-path=SCRIPTDIR
-# Remove the marked block this fix (or omarchy-redrix) added to bindings.lua.
+# Remove everything chromarchy keys added (and any block an old version of this fix left).
 set -euo pipefail
 # shellcheck source=../../lib/fixlib.sh
 source "$CHROMARCHY_HOME/lib/fixlib.sh"
 # shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
-if [[ ! -f $BINDINGS ]] || ! grep -qF -e "$MARKER" -e "$OLD_MARKER" "$BINDINGS"; then
-  say "-- No Chromarchy top-row block in $BINDINGS; nothing to undo"
+if ! keys_installed && ! grep -qsF -e "${KEYS_OLD_MARKERS[0]}" -e "${KEYS_OLD_MARKERS[1]}" "$KEYS_CFG/hypr/bindings.lua"; then
+  say "-- No Chromarchy keyboard settings found; nothing to undo"
   exit 0
 fi
-backup=$(backup_file "$BINDINGS" | sed -n 's/^ *backup: //p')
-[[ -n $backup ]] && say "   backup: $backup"
-tmp=$(mktemp "$BINDINGS.XXXXXX")
-# Drop the marker line, the o.bind lines right after it, and the blank line before it.
-awk -v m1="$MARKER" -v m2="$OLD_MARKER" '
-  $0 == m1 || $0 == m2 { skip = 1; if (held) held = 0; next }
-  skip && /^o\.bind\("(SHIFT \+ )?XF86(FullScreen|LaunchA)"/ { next }
-  { skip = 0
-    if (held) { print ""; held = 0 }
-    if ($0 == "") { held = 1; next }
-    print }
-  END { if (held) print "" }' "$BINDINGS" >"$tmp"
-mv "$tmp" "$BINDINGS"
-say "-- Removed the top-row bindings from $BINDINGS"
-reload_or_rollback "$backup"
+keys_remove

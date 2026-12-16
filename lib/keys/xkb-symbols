@@ -1,0 +1,31 @@
+// Chromarchy keyboard tweaks for Chromebook keyboards.
+// Installed by `chromarchy keys` as ~/.config/xkb/symbols/chromarchy and used
+// only on the built-in keyboard, as kb_layout "us+chromarchy(<tweak>)".
+
+// The launcher (Search) key types Control.
+partial modifier_keys
+xkb_symbols "launcher_ctrl" {
+  replace key <LWIN> { type = "ONE_LEVEL", symbols[Group1] = [ Control_L ] };
+  modifier_map Control { <LWIN> };
+};
+
+// Left Ctrl types Super.
+partial modifier_keys
+xkb_symbols "lctrl_super" {
+  replace key <LCTL> { type = "ONE_LEVEL", symbols[Group1] = [ Super_L ] };
+  modifier_map Mod4 { <LCTL> };
+};
+
+// Right Alt types Super.
+partial modifier_keys
+xkb_symbols "ralt_super" {
+  replace key <RALT> { type = "ONE_LEVEL", symbols[Group1] = [ Super_R ] };
+  modifier_map Mod4 { <RALT> };
+};
+
+// Right Ctrl stops being a modifier, so holding it for push-to-talk never
+// turns the next key into a Ctrl shortcut. Hyprland binds it by key code.
+partial modifier_keys
+xkb_symbols "rctrl_free" {
+  replace key <RCTL> { type = "ONE_LEVEL", symbols[Group1] = [ XF86Launch8 ] };
+};
