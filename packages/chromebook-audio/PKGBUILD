@@ -31,7 +31,7 @@
 pkgbase=chromebook-audio
 pkgname=(chromebook-audio-ucm chromebook-audio-adl chromebook-audio-mtl)
 pkgver=20261216
-pkgrel=1
+pkgrel=2
 arch=('any')
 url="https://github.com/shimon/chromarchy"
 license=('BSD-3-Clause')
@@ -90,8 +90,14 @@ package_chromebook-audio-mtl() {
   install -Dm644 "$srcdir/chromebook-linux-audio/conf/sof/snd-sof.conf" \
     "$pkgdir/usr/lib/modprobe.d/chromebook-mtl-sof.conf"
   # Upstream MTL topologies for these codecs are broken; use the ChromeOS ones.
-  install -Dm644 -t "$pkgdir/usr/lib/firmware/updates/intel/sof-ace-tplg/" \
-    "$srcdir/chromebook-linux-audio/blobs/mtl/sof-mtl-rt5650.tplg" \
-    "$srcdir/chromebook-linux-audio/blobs/mtl/sof-mtl-rt1019-rt5682.tplg"
+  # Current kernels load IPC4 topologies from intel/sof-ipc4-tplg/ (seen on
+  # screebo); older layouts used intel/sof-ace-tplg/, where setup-audio puts
+  # them. Ship both so whichever the kernel asks for comes from updates/.
+  local _dir
+  for _dir in sof-ipc4-tplg sof-ace-tplg; do
+    install -Dm644 -t "$pkgdir/usr/lib/firmware/updates/intel/$_dir/" \
+      "$srcdir/chromebook-linux-audio/blobs/mtl/sof-mtl-rt5650.tplg" \
+      "$srcdir/chromebook-linux-audio/blobs/mtl/sof-mtl-rt1019-rt5682.tplg"
+  done
   _licenses
 }

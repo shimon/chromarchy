@@ -130,6 +130,8 @@ case "$*" in
   *"list sources"*) printf "Source #3\n\tDescription: Digital Microphone\n\tPorts:\n\t\t[In] Mic1: Digital Microphone\n" ;;
 esac'
   stub wpctl 'exit 1'
+  stub amixer '[[ ${FAKE_AUDIO:-0} == 2 && "$*" == *Dmic0* ]] || exit 1
+printf "numid=39,iface=MIXER,name=\x27Dmic0 Capture Switch\x27\n  ; type=BOOLEAN,access=rw------,values=4\n  : values=off,off,off,off\n"'
   stub vainfo 'printf "vainfo: Driver version: Intel iHD driver for Intel(R) Gen Graphics - 25.3.0\n      VAProfileH264Main               :	VAEntrypointVLD\n      VAProfileHEVCMain               :	VAEntrypointVLD\n      VAProfileAV1Profile0            :	VAEntrypointVLD\n"'
   stub alsaucm '[[ ${FAKE_UCM:-0} == 1 ]] || { echo "alsaucm: error failed to open sound card" >&2; exit 1; }
 echo "  0: HiFi"'
@@ -143,7 +145,6 @@ echo "  0: HiFi"'
   stub pkexec 'echo "pkexec is disabled in tests" >&2; exit 1'
   stub makepkg 'echo "makepkg is disabled in tests" >&2; exit 1'
   stub gh 'echo "gh is disabled in tests" >&2; exit 1'
-  stub amixer 'exit 1'
   stub fprintd-list 'exit 1'
   stub rfkill 'exit 0'
   stub lsusb 'exit 0'
@@ -323,6 +324,9 @@ feature_is screebo-audio "$OUT" microphone fail
 jq -e '.results[] | select(.feature == "microphone" and (.message | test("headset")))' >/dev/null <<<"$OUT" &&
   pass "screebo: headset-only mic is reported as missing internal mic" ||
   fail "screebo: headset-only mic not explained" "$(jq -c '[.results[] | select(.feature == "microphone")]' <<<"$OUT")"
+jq -e '.results[] | select(.check == "dmic-switch" and .status == "fail")' >/dev/null <<<"$OUT" &&
+  pass "screebo: muted Dmic0 Capture Switch is reported" ||
+  fail "screebo: muted Dmic0 switch not reported" "$(jq -c '[.results[] | select(.feature == "microphone")]' <<<"$OUT")"
 
 run_cli screebo plan --json
 if jq -e . >/dev/null 2>&1 <<<"$OUT"; then

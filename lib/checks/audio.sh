@@ -89,6 +89,20 @@ check_audio() {
     fi
   fi
 
+  # --- Internal mics muted in the mixer --------------------------------------------
+  # Seen on screebo (MTL, rt5682): the IPC4 topology adds 'Dmic0 Capture Switch',
+  # which starts off, so the built-in mics record pure silence.
+  if have amixer; then
+    local dsw
+    dsw=$(amixer -c "$idx" cget name='Dmic0 Capture Switch' 2>/dev/null | sed -n 's/^ *: values=//p')
+    if [[ -n $dsw && $dsw != *on* ]]; then
+      res microphone dmic-switch fail "Internal mics are switched off in the mixer (Dmic0 Capture Switch: $dsw)" \
+        "Test: amixer -c $idx cset name='Dmic0 Capture Switch' on"
+    elif [[ -n $dsw ]]; then
+      res microphone dmic-switch ok "Internal mic switch is on"
+    fi
+  fi
+
   # --- Redrix: amp current limit from the UCM BootSequence ---------------------------------
   if [[ $ID_BOARD == redrix && $cid == sofrt5682 ]] && have amixer; then
     local ctl val lim
