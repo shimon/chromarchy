@@ -1,4 +1,6 @@
 # shellcheck shell=bash
+# Globals here are used by the other files bin/chromarchy sources.
+# shellcheck disable=SC2034
 # chromarchy check: run every probe, print OK/WARN/FAIL with hints, save the
 # result. The first saved run is the baseline that reports compare against.
 # Read-only: probes never write to the system and never need root.

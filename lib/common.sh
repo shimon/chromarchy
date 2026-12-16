@@ -1,4 +1,6 @@
 # shellcheck shell=bash
+# Globals here are used by the other files bin/chromarchy sources.
+# shellcheck disable=SC2034
 # Shared helpers for the chromarchy command. Sourced by bin/chromarchy.
 
 # Every read of /sys, /proc and /dev goes through $R so tests can point the
