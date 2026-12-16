@@ -130,8 +130,15 @@ check_audio() {
     res headphones pipewire warn "No Headphones output in PipeWire" \
       "Some profiles only show it with headphones plugged in. Plug them in and run the check again."
   fi
-  if grep -iE 'mic|dmic' <<<"$pw" | grep -qviE 'monitor'; then
-    res microphone pipewire ok "PipeWire has a microphone input"
+  # The headset jack's mic does not count: we want the built-in array, which
+  # UCM exposes as Mic1/Mic2 ("Internal Microphone" / "Digital Microphone").
+  local mics
+  mics=$(grep -iE 'mic' <<<"$pw" | grep -viE 'monitor|headset|headphone' || true)
+  if grep -qiE 'internal mic|digital mic|mic1|mic2|dmic' <<<"$mics"; then
+    res microphone pipewire ok "PipeWire has the internal microphone"
+  elif grep -qiE 'headset mic' <<<"$pw"; then
+    res microphone pipewire fail "Only the headset jack's microphone; the internal mic array is missing" \
+      "UCM did not set up the built-in mics (DMIC PCM 99). Often fixed by snd_sof_intel_hda_generic dmic_num=4."
   else
     res microphone pipewire fail "No internal microphone in PipeWire"
   fi
