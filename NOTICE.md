@@ -18,7 +18,7 @@ is Chromarchy's own change to alsa-ucm-conf-cros's `sof-rt5682` profile (it turn
 All of this audio work is WeirdTreeThing's. His tools do not support Omarchy, so please report Omarchy audio problems
 to [Chromarchy](https://github.com/shimon/chromarchy/issues), never to his repositories.
 
-The camera udev rule in `packages/redrix-camera` mirrors one shipped by [Omarchy](https://github.com/omacom/omarchy)
+The camera udev rule in `packages/chromebook-camera` mirrors one shipped by [Omarchy](https://github.com/omacom/omarchy)
 (MIT). The OV5675 tuning file's structure follows libcamera's `uncalibrated.yaml` (CC0-1.0).
 
 `packages/libfprint-crfpmoc/crfpmoc-v1.94.100.patch` is a patch to
@@ -28,5 +28,5 @@ licence, not MIT. It contains the commits of libfprint
 Marco Trevisan) rebased onto v1.94.100 (`80a4b5ec612892c5c056c48dddaa561452cf37ec`), plus three fixes first made in
 [omarchy-redrix](https://github.com/shimon/omarchy-redrix), also LGPL-2.1-or-later.
 
-The packages and fixes from omarchy-redrix (redrix-thermald, redrix-camera, the charge limit, hybrid sleep, the browser
+The packages and fixes from omarchy-redrix (now chromebook-thermald-guard, chromebook-camera, the charge limit, hybrid sleep, the browser
 flags and top-row bindings) come from that project, which is also MIT-licensed.

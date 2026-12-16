@@ -26,7 +26,7 @@ CI validates `fix.json` against [schemas/fix.schema.json](../schemas/fix.schema.
 
 | Field | Meaning |
 | --- | --- |
-| `id` | Same as the directory name, kebab-case. Never renamed once merged: reports refer to it. |
+| `id` | Same as the directory name, kebab-case. Name it after what it fixes or the part it targets, never a board (CI rejects board names); limit it with `applies_to.board` instead. Avoid renaming once merged: reports refer to it. |
 | `feature` | The report feature it fixes (`speakers`, `camera`, `suspend`, ...) or `system`. |
 | `kind` | `repair` is applied by a plain `chromarchy fix`; `tweak` (a preference, such as a charge limit) only when named. |
 | `status` | `experimental` keeps a repair out of the default run until reports confirm it; `stable` otherwise. A fix for a whole platform needs reports from two boards before it becomes stable. |

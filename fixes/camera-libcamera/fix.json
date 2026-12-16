@@ -1,0 +1,27 @@
+{
+  "id": "camera-libcamera",
+  "title": "Webcam for MIPI camera sensors (libcamera software ISP, PipeWire)",
+  "feature": "camera",
+  "kind": "repair",
+  "status": "experimental",
+  "priority": 50,
+  "applies_to": {
+    "tags": [
+      "mipi_camera"
+    ]
+  },
+  "package_dir": "packages/chromebook-camera",
+  "packages": [
+    "chromebook-camera"
+  ],
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": [
+    "redrix"
+  ],
+  "description": "Pulls in libcamera's PipeWire plugin, gives the desktop user access to /dev/dma_heap/system for libcamera's software ISP, and installs a colour tuning for the OV5675 sensor. Proven on redrix (Alder Lake, IPU6); experimental elsewhere until a report confirms a picture on another board. Browsers also need the browser-video-flags fix.",
+  "credits": [
+    "The dma-heap udev rule mirrors one shipped by Omarchy (MIT)",
+    "Tuning structure follows libcamera's uncalibrated.yaml (CC0-1.0)"
+  ]
+}

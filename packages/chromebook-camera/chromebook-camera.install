@@ -1,9 +1,9 @@
 # shellcheck shell=bash
-# pacman install script for redrix-camera
+# pacman install script for chromebook-camera
 
 post_install() {
   udevadm trigger --subsystem-match=dma_heap >/dev/null 2>&1
-  echo ":: redrix-camera: restart WirePlumber (systemctl --user restart wireplumber)"
+  echo ":: chromebook-camera: restart WirePlumber (systemctl --user restart wireplumber)"
   echo "   or log out and in, then test with: cam --list"
   echo "   Browsers need WebRtcPipeWireCamera: run: chromarchy fix browser-video-flags"
 }

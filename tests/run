@@ -347,6 +347,13 @@ if jq -e . >/dev/null 2>&1 <<<"$OUT"; then
     offered audio-sof-adl "$OUT" &&
       fail "screebo: plan offers the Alder Lake audio fix on Meteor Lake" || pass "screebo: no Alder Lake fix on Meteor Lake"
   fi
+  # Fix ids name what they do, not a board, and other boards' fixes are not offered.
+  ids=$(jq -r '[.. | objects | select(.id? != null and .matches != false) | .id] | unique | join(" ")' <<<"$OUT")
+  if [[ " $ids " == *redrix* ]]; then
+    fail "screebo: plan offers a redrix-named fix" "$ids"
+  else
+    pass "screebo: no board-named fix offered"
+  fi
 else
   fail "screebo: plan --json did not print JSON (rc $RC)" "$(head -c 400 <<<"$OUT"; tail -5 "$WORK/screebo.log")"
 fi
