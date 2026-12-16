@@ -31,7 +31,7 @@
 pkgbase=chromebook-audio
 pkgname=(chromebook-audio-ucm chromebook-audio-adl chromebook-audio-mtl)
 pkgver=20261216
-pkgrel=3
+pkgrel=4
 arch=('any')
 url="https://github.com/shimon/chromarchy"
 license=('BSD-3-Clause')
@@ -42,13 +42,14 @@ source=("alsa-ucm-conf-cros::git+https://github.com/WeirdTreeThing/alsa-ucm-conf
         "chromebook-linux-audio::git+https://github.com/WeirdTreeThing/chromebook-linux-audio.git#commit=${_script_commit}"
         "sof-rt5682-dmic-switch.patch")
 sha256sums=('SKIP' 'SKIP'
-            'f4f93bb5c760cb59a2564a2d5249ebf291b5f4fda83236d78e6c7c768401ee07')
+            'a55c8a868d35de73e649749fe3a0305aa227d546ba1fe4dc129194575f9d6b0f')
 
 prepare() {
   # Chromarchy's own change to the sof-rt5682 profile: turn on the internal
   # mics' 'Dmic0 Capture Switch' when they are used, where the topology has
   # that control (Meteor Lake; it starts off and the mics record silence).
-  # Confirmed on screebo, 2026-12-16. Omarchy users: report problems with it
+  # Also hides Mic1 on screebo, whose only mic pair is on DMIC channels 2-3.
+  # Found on screebo, 2026-12-16. Omarchy users: report problems with it
   # to Chromarchy, not upstream.
   patch -d "$srcdir/alsa-ucm-conf-cros" -p1 < "$srcdir/sof-rt5682-dmic-switch.patch"
 }
