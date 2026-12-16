@@ -87,7 +87,21 @@ declare -A KEYS_PHYS=(
 
 # --- Reading the current state ----------------------------------------------------------
 
-hypr_live() { have hyprctl && [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; }
+# Hyprland is running for this user. Terminals that were not started from the
+# desktop (an app's built-in terminal, ssh) may lack HYPRLAND_INSTANCE_SIGNATURE:
+# find the instance from its runtime directory then.
+hypr_live() {
+  have hyprctl || return 1
+  if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    local d
+    # shellcheck disable=SC2012
+    d=$(ls -td "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/ 2>/dev/null | head -1)
+    [[ -n $d && -S $d/.socket.sock ]] || return 1
+    d=${d%/}
+    export HYPRLAND_INSTANCE_SIGNATURE=${d##*/}
+  fi
+  hyprctl version >/dev/null 2>&1
+}
 
 keys_installed() { [[ -f $KEYS_LUA ]] && grep -qF -- "$KEYS_LOADER_TAG" "$KEYS_MAIN" 2>/dev/null; }
 keys_keyd_configured() { [[ -f $KEYS_KEYD_CONF ]]; }
@@ -431,8 +445,9 @@ local function setting(name, fallback)
 end
 
 local layouts = {}
-for layout in (setting("input.kb_layout", "us") .. ","):gmatch("([^,]*),") do
-  if layout == "" then layout = "us" end
+-- (Lua 5.5 loop variables are constants, so work on a copy.)
+for entry in (setting("input.kb_layout", "us") .. ","):gmatch("([^,]*),") do
+  local layout = entry ~= "" and entry or "us"
   layouts[#layouts + 1] = (layout:gsub("%+.*\$", ""))
 end
 
