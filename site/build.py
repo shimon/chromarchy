@@ -73,7 +73,7 @@ def support_level(board, reports, today):
 
 
 def md_to_html(text):
-    out = markdown.markdown(text, extensions=["tables", "fenced_code"])
+    out = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"])
 
     def fix(m):  # repo-relative links point at GitHub; local images stay local
         attr, url = m.group(1), m.group(2)
@@ -95,7 +95,9 @@ def page(title, body, depth, desc="Make Omarchy Linux work well on your Chromebo
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
 <link rel="stylesheet" href="{up}static/style.css">
+<link rel="icon" href="{up}static/favicon.ico" sizes="32x32">
 <link rel="icon" href="{up}static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{up}static/apple-touch-icon.png">
 </head>
 <body>
 <header class="top"><a class="brand" href="{up}index.html"><img src="{up}static/chromarchy-lockup.svg" alt="Chromarchy" height="32"></a>
@@ -137,22 +139,33 @@ def index_page(boards):
 <p class="lede">Used Chromebooks are well-built laptops selling for a fraction of their price. Chromarchy turns one
 into a great <a href="https://omarchy.org/">Omarchy</a> machine: see how well your model works, then fix it with
 one command.</p>
-<p><a class="button" href="#gallery">Find your Chromebook</a> <a class="button ghost" href="#how">How it works</a></p>
 </section>
 
 <section id="how">
 <h2>How it works</h2>
-<ol class="steps">
-<li><h3>Install UEFI firmware</h3><p>Put the Chromebook in developer mode, disable write protection, and flash
+<div class="steps">
+<details class="step"><summary><span class="num">1</span><span class="title">Install UEFI firmware</span>
+<span class="hint">MrChromebox</span></summary>
+<div class="body"><p>Put the Chromebook in developer mode, disable write protection, and flash
 <a href="https://docs.mrchromebox.tech/docs/fwscript.html">MrChromebox's UEFI Full ROM</a>. Back up the stock
-firmware first. Your Chromebook is now an ordinary PC.</p></li>
-<li><h3>Install Omarchy</h3><p>Boot the <a href="https://omarchy.org/">Omarchy</a> installer from a USB stick
-and install it as on any laptop.</p></li>
-<li><h3>Run Chromarchy</h3><p>It identifies your board and parts, checks sound, camera, graphics, sleep and keys,
-applies the known fixes, and tells you what is left. Then send your report so the next owner knows what to
-expect.</p><pre><code>curl -fsSL https://shimon.github.io/chromarchy/install | bash</code></pre>
-<p class="note">Coming soon: the command is being built now. Board guides below already walk through each step.</p></li>
-</ol>
+firmware first. Your Chromebook is now an ordinary PC. Each board's guide in the <a href="#gallery">gallery</a>
+covers its write-protect method.</p></div></details>
+<details class="step"><summary><span class="num">2</span><span class="title">Install Omarchy</span>
+<span class="hint">omarchy.org</span></summary>
+<div class="body"><p>Boot the <a href="https://omarchy.org/">Omarchy</a> installer from a USB stick and install it as
+on any laptop.</p></div></details>
+<details class="step ours" open><summary><span class="num">3</span><span class="title">Run Chromarchy</span>
+<span class="hint">this project</span></summary>
+<div class="body"><p>On your Chromebook, open a terminal and run:</p>
+<pre><code>curl -fsSL https://shimon.github.io/chromarchy/install | bash</code></pre>
+<p>It identifies your board and parts, checks sound, camera, graphics, sleep and keys, applies the known fixes in
+priority order, and tells you what is left. For anything still broken, point your coding agent at this repo and ask
+it to <a href="contribute/index.html#3-fix-something-that-is-broken-with-your-coding-agent">do the chromarchy
+thing</a>. Then send your report so the next owner knows what to expect.</p>
+<p class="note">Coming soon: the command is being built now. Until then, your board's guide in the
+<a href="#gallery">gallery</a> lists the fixes.</p></div></details>
+</div>
+<p><a class="button" href="#gallery">Find your Chromebook</a></p>
 </section>
 
 <section id="gallery">
