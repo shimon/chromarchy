@@ -176,7 +176,10 @@ keys_map_json() {
   elif have keyd; then
     keyd=installed
   fi
-  binds=$(keys_binds_json)
+  # Only the fields the map needs, through a file: the full list can pass the
+  # 128 KiB limit on one command-line argument.
+  binds=$(mktemp)
+  keys_binds_json | jq -c '[.[] | {key, modmask, release, description, dispatcher, arg}]' >"$binds"
   layout=$(keys_input_option kb_layout)
   options=$(keys_input_option kb_options)
   [[ $keyd == configured || $keyd == running ]] && dropped=$(keys_dropped_options "$options")
@@ -198,12 +201,13 @@ keys_map_json() {
 
   jq -n --argjson installed "$installed" --arg keyd "$keyd" \
     --arg tweaks_on "${on[*]:-}" --arg layout "$layout" --arg options "$options" \
-    --arg dropped "$dropped" --arg kbl "${kbl##*/}" --argjson binds "$binds" \
+    --arg dropped "$dropped" --arg kbl "${kbl##*/}" --slurpfile bindsf "$binds" \
     --argjson live "$(hypr_live && echo true || echo false)" \
     --argjson dictation "$(have omarchy-dictation && echo true || echo false)" \
     --argjson row "$(jq -sc . <<<"$row")" \
     --argjson defs "$(for t in "${KEY_TWEAKS[@]}"; do jq -nc --arg id "$t" --arg title "${KT_TITLE[$t]}" '{id: $id, title: $title}'; done | jq -sc .)" '
     def on($t): ($tweaks_on | split(" ") | index($t)) != null;
+    $bindsf[0] as $binds |
     def bound($sym; $mask):
       [$binds[] | select((.key | ascii_downcase) == ($sym | ascii_downcase) and .modmask == $mask
         and (.release | not))] | first;
@@ -258,6 +262,15 @@ keys_map_json() {
                  else ($super | join(" or ")) + " + Alt + top row = Ctrl + Alt + F1, F2, ... (desktop and consoles)" end),
       settings: {layout: $layout, options: $opts, left_out_on_builtin: $drop}
     }'
+  local rc=$?
+  rm -f "$binds"
+  return $rc
+}
+
+keys_show() {
+  local j
+  j=$(keys_map_json) || die "could not build the keyboard map (see the jq error above)"
+  keys_print_map "$j"
 }
 
 keys_print_map() {
@@ -444,10 +457,28 @@ LUA
   if [[ " $* " == *" rctrl-dictation "* ]]; then
     cat <<'LUA'
 
--- Right Ctrl (keyd sends F20): hold to dictate with Omarchy's dictation backend.
-if o.bind_hold and o.dictation_installed and o.dictation_installed() then
-  o.bind_hold("F20", "Start dictation (push-to-talk)", "omarchy-dictation start",
-    "Stop dictation (push-to-talk)", "omarchy-dictation stop", { ignore_mods = true })
+-- Right Ctrl (keyd sends F20, XKB key code 198): hold to dictate with Omarchy's
+-- dictation backend. Followed through the key event rather than a press/release
+-- binding, because Hyprland skips a release binding when another key or a mouse
+-- button is released during the hold, which would leave the recording running.
+if o.dictation_installed and o.dictation_installed() then
+  local held = false
+  hl.on("input.keyboard.key", function(code, _, state)
+    if code ~= 198 then return end
+    if state == 1 and not held then
+      held = true
+      hl.exec_cmd("omarchy-dictation start")
+    elseif state == 0 and held then
+      held = false
+      hl.exec_cmd("omarchy-dictation stop")
+    end
+  end)
+  -- A reload mid-hold would lose the release: stop first.
+  hl.on("config.unload", function()
+    if held then hl.exec_cmd("omarchy-dictation stop") end
+  end)
+  -- Keep F20 away from apps, and list it in Omarchy's keybindings menu.
+  o.bind("F20", "Push-to-talk dictation (hold Right Ctrl)", function() end)
 end
 LUA
   fi
@@ -727,7 +758,7 @@ keys_menu() {
   local a t i
   local -a on
   while :; do
-    keys_print_map "$(keys_map_json)"
+    keys_show || return 1
     say ""
     say "[d] load the default map   [t] test keys   [1-${#KEY_TWEAKS[@]}] turn a tweak on/off"
     say "[r] remove Chromarchy's key settings       [q] quit"
@@ -752,9 +783,9 @@ cmd_keys() {
   [[ $# -gt 0 ]] && shift
   case $sub in
     "")
-      if tty_ok; then keys_menu; else keys_print_map "$(keys_map_json)"; fi ;;
+      if tty_ok; then keys_menu; else keys_show; fi ;;
     show)
-      if [[ ${1:-} == --json ]]; then keys_map_json; else keys_print_map "$(keys_map_json)"; fi ;;
+      if [[ ${1:-} == --json ]]; then keys_map_json; else keys_show; fi ;;
     default) keys_write ;;
     test) keys_test ;;
     tweaks)

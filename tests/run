@@ -415,7 +415,9 @@ LUA=$(command -v lua5.4 || command -v lua || true)
 if [[ -n $LUA && -f $KL ]]; then
   if lout=$(cd "$WORK" && XDG_CONFIG_HOME="$WORK/screebo-home/.config" "$LUA" - "$KH/hyprland.lua" 2>&1 <<'EOF'
 local cfg = { ["input.kb_layout"] = "us+custom(ralt_super),ru", ["input.kb_options"] = "ctrl:nocaps,compose:lctrl,grp:alts_toggle", ["input.kb_variant"] = "" }
-hl = { devices = {}, unbound = {} }
+hl = { devices = {}, unbound = {}, handlers = {}, ran = {} }
+function hl.on(ev, f) hl.handlers[ev] = hl.handlers[ev] or {}; table.insert(hl.handlers[ev], f) end
+function hl.exec_cmd(c) table.insert(hl.ran, c) end
 function hl.get_config(n) return cfg[n] end
 function hl.unbind(k) hl.unbound[k] = true end
 function hl.device(t) table.insert(hl.devices, t) end
@@ -430,7 +432,12 @@ assert(d.name == "keyd-virtual-keyboard", d.name)
 assert(d.kb_layout == "us,ru", d.kb_layout)
 assert(d.kb_options == "grp:alts_toggle", d.kb_options)
 assert(o.binds["XF86FullScreen"] and o.binds["XF86LaunchA"] and o.binds["XF86SelectiveScreenshot"], "top-row binds")
-assert(o.binds["F20"] and o.hold.ignore_mods, "push-to-talk on Right Ctrl (F20 from keyd)")
+assert(o.binds["F20"], "F20 listed in the keybindings menu")
+local key = assert(hl.handlers["input.keyboard.key"], "no key handler")[1]
+key(198, 0, 1); key(38, 0, 1); key(38, 0, 0); key(198, 0, 2); key(198, 0, 0)
+assert(table.concat(hl.ran, ";") == "omarchy-dictation start;omarchy-dictation stop", table.concat(hl.ran, ";"))
+key(198, 0, 1); hl.handlers["config.unload"][1]()
+assert(hl.ran[4] == "omarchy-dictation stop", "reload mid-hold must stop dictation")
 print("ok")
 EOF
   ); then
