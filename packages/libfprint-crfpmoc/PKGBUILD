@@ -41,7 +41,10 @@ build() {
 }
 
 check() {
-  meson test -C build --print-errorlogs
+  # One test at a time: some upstream tests (fp-context device removal, the
+  # egis_etu905 umockdev replay) race when the suite runs in parallel, which
+  # failed CI intermittently and would fail builds on slow machines too.
+  meson test -C build --print-errorlogs --num-processes 1
 }
 
 package() {
