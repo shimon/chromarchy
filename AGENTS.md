@@ -28,6 +28,8 @@ owner contribute the fixes and a report back to this repository.
 5. **Write the report** with `chromarchy report`, which builds it from the baseline and the final state. List
    fixes that are not merged yet in the feature's notes.
 6. **Open one pull request** with the fixes and the report, only after the owner has seen the diff and agreed.
+   `chromarchy contribute` does this for the owner: it shows the diff, adds the report and opens the pull request.
+   When the owner is done with you, point them to it.
 
 ## Hard rules
 

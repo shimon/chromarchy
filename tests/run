@@ -173,6 +173,7 @@ run_cli() {
     CHROMARCHY_UPSTREAM=chromarchy-test/does-not-exist \
     FAKE_AUDIO="${FAKE_AUDIO:-0}" FAKE_UCM="${FAKE_UCM:-0}" FAKE_LOGIND="${FAKE_LOGIND:-}" \
     ${CHROMARCHY_AGENT:+CHROMARCHY_AGENT="$CHROMARCHY_AGENT"} \
+    ${CHROMARCHY_ASSUME:+CHROMARCHY_ASSUME="$CHROMARCHY_ASSUME"} \
     "$CLI" "$@" </dev/null 2>"$log")
   RC=$?
   if (( VERBOSE )); then
@@ -406,6 +407,34 @@ jq -n '{symptom: "nothing", answered: "2026-12-18T21:00:00Z", boot_id: "x"}' \
 run_cli screebo-nosleep check --json --no-save
 [[ $(suspend_cycle "$OUT") == "fail You said: Nothing happens"* ]] && pass "suspend: owner's answer fails the check" ||
   fail "suspend: owner's answer ignored" "$(suspend_cycle "$OUT")"
+
+# --- contribute: a copy of this checkout, so the real one is never touched ------------------
+CO=$WORK/checkout
+cp -a "$ROOT" "$CO"
+rm -rf "$CO/.git/hooks"
+git -C "$CO" add -A >/dev/null 2>&1
+git -C "$CO" -c user.name=t -c user.email=t@example.invalid commit -qm "test base" --allow-empty >/dev/null 2>&1
+git -C "$CO" branch --unset-upstream >/dev/null 2>&1
+git -C "$CO" update-ref refs/remotes/origin/main HEAD
+CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute
+grep -q "has no changes" <<<"$OUT" && pass "contribute: a clean checkout has nothing to send" ||
+  fail "contribute: clean checkout not recognised (rc $RC)" "$OUT$(tail -3 "$WORK/screebo-nosleep.log")"
+mkdir -p "$CO/fixes/suspend-test"
+printf '{"id": "suspend-test"}\n' >"$CO/fixes/suspend-test/fix.json"
+CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute suspend
+grep -q "Not sent" <<<"$OUT" && [[ -z $(git -C "$CO" log --oneline origin/main..HEAD) ]] &&
+  pass "contribute: sends nothing without a yes" || fail "contribute: acted without a yes" "$OUT"
+CHROMARCHY_ASSUME=yes CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute suspend
+br=$(git -C "$CO" branch --show-current)
+if [[ $br == chromarchy/screebo-suspend-* ]] && grep -q "fixes/suspend-test/fix.json" <<<"$(git -C "$CO" show --stat HEAD)"; then
+  pass "contribute: commits the fix on a new branch"
+else
+  fail "contribute: no commit on a chromarchy/ branch ($br)" "$OUT"
+fi
+grep -q "reports/screebo/" <<<"$(git -C "$CO" show --stat HEAD)" && pass "contribute: the report goes in the same commit" ||
+  fail "contribute: report missing from the commit" "$(git -C "$CO" show --stat HEAD)"
+grep -q "gh auth login" <<<"$OUT" && pass "contribute: without gh, prints how to send it" ||
+  fail "contribute: no manual steps without gh" "$OUT"
 
 # check never needs root and never writes outside its state dir.
 before=$(find "$WORK/screebo" -newer "$WORK/screebo-state/baseline.json" 2>/dev/null | wc -l)

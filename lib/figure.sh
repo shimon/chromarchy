@@ -180,8 +180,12 @@ Do the chromarchy figure-out procedure for "$f" on this machine. This is the chr
    machine; you can't. Ask them to try things (close the lid, plug in the charger) when that is the quickest test.
 5. Work through the playbook from the step that fits. Ask before each step that needs sudo or puts the machine to
    sleep, and say what it does. Never write to the EC or firmware. Keep every change reversible.
-6. When something works, turn it into a fix module and help the owner write the report, as AGENTS.md says. Add
-   what you learned to the playbook.
+6. When it works: turn the change into a fix module under fixes/ (AGENTS.md step 4), prove it (chromarchy revert
+   <id>, check fails; chromarchy fix <id>, check passes) and add what you learned to the playbook. Commit nothing
+   and push nothing.
+7. Then tell the owner it's fixed and that the next step is to share it: when they exit you, chromarchy asks
+   whether it works and runs "chromarchy contribute", which shows them the diff, adds their report and opens
+   the pull request. If they'd rather stay here, they can run chromarchy contribute themselves.
 EOF
 }
 
@@ -310,8 +314,53 @@ cmd_figure_out() {
   say "Your agent will work in $CHROMARCHY_HOME. It may ask to run commands with sudo or to put"
   say "the machine to sleep; it should say what each step does first. Save your work before sleep tests."
   if ask_yn "Start $AGENT_DESC now?" y; then
-    cd "$CHROMARCHY_HOME" || die "cannot enter $CHROMARCHY_HOME"
-    exec "${AGENT_CMD[@]}" "$prompt"
+    (cd "$CHROMARCHY_HOME" && "${AGENT_CMD[@]}" "$prompt")
+    figure_wrap_up "$feature" "$json"
+    return 0
   fi
-  say "Later: cd $CHROMARCHY_HOME, start your agent and give it the instructions above, or run this again."
+  say "Later: run this again, or start your agent in $CHROMARCHY_HOME and give it the instructions above."
+  say "Once it works: chromarchy contribute"
+}
+
+# After the agent: check again, ask whether it is fixed, and lead a fixed
+# feature to a pull request.
+figure_wrap_up() { # feature check-json-from-before
+  local f=$1 before=$2 after label
+  label=${FEATURE_LABEL[$f]:-$f}
+  head1 "Back from your agent: checking ${label,,} again"
+  after=$(run_checks "$(identify_json)")
+  save_check <<<"$after" >/dev/null
+  say "  Before: $(jq -r --arg f "$f" '.features[$f] // "not checked"' <<<"$before")    Now: $(jq -r --arg f "$f" '.features[$f] // "not checked"' <<<"$after")"
+  jq -r --arg f "$f" '.results[] | select(.feature == $f and .status != "info") | "  [\(.status)] \(.message)"' <<<"$after"
+  say ""
+  local def=n
+  [[ $(jq -r --arg f "$f" '.features[$f] // ""' <<<"$after") == ok ]] && def=y
+  if ! ask_yn "Is ${label,,} working well now?" "$def"; then
+    say "Your answers and notes are kept. Run chromarchy figure-out $f again to pick up where you left off."
+    return 0
+  fi
+  local af
+  af=$(answers_file "$f")
+  if [[ -f $af ]]; then
+    jq --arg t "$(now_iso)" '. + {resolved: $t} | if .symptom then .symptom = "works" | .symptom_text = "It works well" else . end' \
+      "$af" >"$af.tmp" && mv "$af.tmp" "$af"
+  fi
+  head1 "Fixed: please share it"
+  if contrib_has_changes; then
+    say "Your fix is in $CHROMARCHY_HOME. Sending it back means the next owner of this board gets it from"
+    say "plain 'chromarchy fix'. chromarchy contribute shows you every change first, adds your report and"
+    say "opens one pull request."
+    if ask_yn "Run chromarchy contribute now?" y; then
+      cmd_contribute "$f"
+    else
+      say "Any time: chromarchy contribute $f"
+    fi
+  else
+    say "Nothing changed in the chromarchy checkout, so there's no fix module to send yet. If the fix was"
+    say "made directly on the system, ask your agent to turn it into one (AGENTS.md step 4), then run:"
+    say "  chromarchy contribute $f"
+    if ask_yn "Send this machine's report now? It still helps the next owner." y; then
+      (cmd_report) || true
+    fi
+  fi
 }
