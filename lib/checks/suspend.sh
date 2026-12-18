@@ -23,7 +23,7 @@ check_suspend() {
     if [[ $mode == s2idle && -n $residency ]]; then
       if [[ $residency == 0 ]]; then
         res suspend s0ix warn "Suspends happened, but the CPU never reached its deepest idle state (S0ix 0 us)" \
-          "The battery drains fast while asleep. A device is blocking S0ix; see the suspend playbook."
+          "The battery drains fast while asleep. A device is blocking S0ix; see playbooks/suspend.md in the chromarchy repo."
       else
         res suspend s0ix ok "Reached S0ix while asleep ($(( residency / 1000000 )) s total)"
       fi

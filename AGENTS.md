@@ -18,6 +18,8 @@ owner contribute the fixes and a report back to this repository.
    touchscreen, pen, fingerprint, SD card, charging. Save the baseline; the report needs it.
 3. **Fix in priority order:** speaker safety first, then core features (audio, suspend, GPU, input), then extras.
    Prefer known fixes in this repo and in the projects in the README credits over new work.
+   For each feature still failing, read its playbook in [playbooks/](playbooks/) (for example
+   [playbooks/suspend.md](playbooks/suspend.md)) and investigate in the order it gives.
 4. **Turn each working fix into a fix module** under `fixes/<id>/` (or a package under `packages/<pkg>/`), as
    described in [docs/fixes.md](docs/fixes.md). New fixes start as `"status": "experimental"`. Then prove it:
    `chromarchy revert <id>`, confirm `chromarchy check` fails, `chromarchy fix <id>`, confirm it passes.
