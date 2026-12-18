@@ -20,6 +20,8 @@ owner contribute the fixes and a report back to this repository.
    Prefer known fixes in this repo and in the projects in the README credits over new work.
    For each feature still failing, read its playbook in [playbooks/](playbooks/) (for example
    [playbooks/suspend.md](playbooks/suspend.md)) and investigate in the order it gives.
+   If you were started by `chromarchy figure-out <feature>`, the owner's answers and the facts it gathered are in
+   the notes file your prompt names: read them before asking the owner anything they already answered.
 4. **Turn each working fix into a fix module** under `fixes/<id>/` (or a package under `packages/<pkg>/`), as
    described in [docs/fixes.md](docs/fixes.md). New fixes start as `"status": "experimental"`. Then prove it:
    `chromarchy revert <id>`, confirm `chromarchy check` fails, `chromarchy fix <id>`, confirm it passes.

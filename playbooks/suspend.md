@@ -36,6 +36,24 @@ Suspend works when all of these hold:
 A report can say `works_out_of_box` only when all five hold. If 1 to 3 hold but S0ix is low, it is
 `broken` with a note, or `fixed_by_hacking` once fixed.
 
+## Start from what the owner sees
+
+The counters only show what happened since boot, and only if the machine actually slept. A machine that never
+sleeps looks "not tested" to `chromarchy check`. So ask first. `chromarchy figure-out suspend` asks these and
+saves the answers and the facts below in a notes file; if you were started that way, read it instead of asking
+again.
+
+| The owner says | Start at |
+| --- | --- |
+| Closing the lid does nothing; the screen stays on | Step 2 (lid handling and inhibitors), then step 1 with `rtcwake` to see if sleep itself works |
+| Suspend from the menu or `systemctl suspend` works, but the lid doesn't | Step 2: lid switch device and logind settings |
+| It sleeps, then wakes by itself | Step 3 (wake sources); a wake at a steady ~10 s means step 4 |
+| It won't wake, or wakes to a black screen | Step 5, with a short `rtcwake` test and the log from the boot before (`journalctl -b -1`) |
+| It wakes, but something is broken afterwards | Step 5 |
+| The battery drains while asleep | Step 4 (S0ix) |
+
+Also ask whether it was on battery or plugged in, and whether an external display or USB device was connected.
+
 ## Step 1: baseline
 
 ```sh
