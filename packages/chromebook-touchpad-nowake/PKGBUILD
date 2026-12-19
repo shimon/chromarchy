@@ -1,0 +1,23 @@
+# Keep Chromebook I2C touchpads (elan_i2c, cyapa) from waking the system. The
+# ELAN touchpad's interrupt while suspending ends s2idle within 2 seconds of
+# closing the lid (tested: ASUS CX5403 / SCREEBO, Meteor Lake, Omarchy).
+# Removing the package lets the touchpad wake the system again.
+
+pkgname=chromebook-touchpad-nowake
+pkgver=20261219
+pkgrel=1
+pkgdesc="Keep Chromebook I2C touchpads from waking the system, which ends suspend right after closing the lid"
+arch=('any')
+url="https://github.com/shimon/chromarchy"
+license=('MIT')
+depends=('systemd')
+install=chromebook-touchpad-nowake.install
+source=('LICENSE'
+        '60-chromebook-touchpad-nowake.rules')
+sha256sums=('cd26e2e741e41e2e4f3b3c72b640ead05de1cca4b67ed94224b9d43799411336'
+            'edce187ca4c3f3c643b9618503305c8e5882fcfbc1936f080cceaf736bfdda83')
+
+package() {
+  install -Dm644 60-chromebook-touchpad-nowake.rules "$pkgdir/usr/lib/udev/rules.d/60-chromebook-touchpad-nowake.rules"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
