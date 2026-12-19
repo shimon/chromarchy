@@ -1,4 +1,6 @@
 # shellcheck shell=bash
+# jq filters are single-quoted on purpose:
+# shellcheck disable=SC2016
 # chromarchy figure-out <feature>: ask the owner what they see, gather the
 # facts a probe can read, save both, and hand them to the owner's coding agent
 # (Omarchy's default agent when one is set) with the feature's playbook.
@@ -164,12 +166,73 @@ facts_generic() {
   facts_end
 }
 
+# --- sessions -------------------------------------------------------------------------
+# One session per feature, in $STATE_DIR/figure-out/<feature>/, until the owner
+# says the feature works:
+#   session.json   status (open|resolved), runs, the agent's conversation id
+#   journal.md     the running log the agent keeps: what we know, what we tried,
+#                  what changed on this machine, the next step
+#   notes-*.md     what the owner said and the facts gathered, one per run
+# Running figure-out again on an open session picks up from the journal and,
+# where the agent can (Claude Code), reopens the same conversation.
+
+session_dir() { printf '%s/figure-out/%s' "$STATE_DIR" "$1"; }
+session_get() { jq -r "$2 // empty" "$(session_dir "$1")/session.json" 2>/dev/null; }
+session_set() { # feature jq-filter [jq args...]
+  local f
+  f=$(session_dir "$1")/session.json
+  shift
+  [[ -f $f ]] || return 0
+  jq "$@" "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+}
+session_open() { [[ $(session_get "$1" .status) == open ]]; }
+
+session_new() { # feature; an earlier, finished session is kept beside it
+  local d
+  d=$(session_dir "$1")
+  [[ -d $d ]] && mv "$d" "$d-$(date -u +%Y%m%dT%H%M%SZ)"
+  mkdir -p "$d"
+  jq -n --arg f "$1" --arg t "$(now_iso)" '{feature: $f, status: "open", started: $t, runs: []}' >"$d/session.json"
+  cat >"$d/journal.md" <<EOF
+# Figuring out $1
+
+Kept up to date by the coding agent during each figure-out session, so the next one can pick up here.
+Newest first within each section.
+
+## What we know
+
+## What we tried, and what happened
+
+## Changes made to this machine, and how to undo each
+
+## Next step
+
+EOF
+}
+
+# The last "Next step" the agent wrote, for the resume summary.
+journal_next_step() {
+  awk '/^## Next step/ {n=1; next} /^## / {n=0} n && NF' "$(session_dir "$1")/journal.md" 2>/dev/null | head -n 3
+}
+
 # --- handing over to the agent ---------------------------------------------------------
 
-agent_prompt() { # feature notes-file context-file
-  local f=$1 notes=$2 ctx=$3 pb="playbooks/$1.md"
+agent_prompt() { # feature notes-file context-file journal resume(0|1)
+  local f=$1 notes=$2 ctx=$3 journal=$4 resume=$5 pb="playbooks/$1.md"
   [[ -f $CHROMARCHY_HOME/$pb ]] || pb="(no playbook for $f yet: write playbooks/$f.md as you go)"
-  cat <<EOF
+  if (( resume )); then
+    cat <<EOF
+Continue the chromarchy figure-out session for "$f" on this machine. This is the chromarchy repository.
+
+This picks up an earlier session. If you remember it, carry on. Either way, read the journal first:
+$journal records what we know, what was tried, what was changed on this machine and the next step.
+Then read $notes: what the owner says has changed since, and fresh facts. The machine snapshot is $ctx.
+AGENTS.md and $pb have the procedure and the rules.
+
+Start by telling the owner in a few sentences where things stand and what you'll do next, then carry on.
+EOF
+  else
+    cat <<EOF
 Do the chromarchy figure-out procedure for "$f" on this machine. This is the chromarchy repository.
 
 1. Read AGENTS.md (the procedure and the hard rules) and the playbook: $pb.
@@ -180,28 +243,45 @@ Do the chromarchy figure-out procedure for "$f" on this machine. This is the chr
    machine; you can't. Ask them to try things (close the lid, plug in the charger) when that is the quickest test.
 5. Work through the playbook from the step that fits. Ask before each step that needs sudo or puts the machine to
    sleep, and say what it does. Never write to the EC or firmware. Keep every change reversible.
-6. When it works: turn the change into a fix module under fixes/ (AGENTS.md step 4), prove it (chromarchy revert
-   <id>, check fails; chromarchy fix <id>, check passes) and add what you learned to the playbook. Commit nothing
-   and push nothing.
-7. Then tell the owner it's fixed and that the next step is to share it: when they exit you, chromarchy asks
-   whether it works and runs "chromarchy contribute", which shows them the diff, adds their report and opens
-   the pull request. If they'd rather stay here, they can run chromarchy contribute themselves.
+EOF
+  fi
+  cat <<EOF
+
+Keep the journal, $journal, up to date as you go, not only at the end: after each finding, test or change,
+add a line under the right heading, and keep "Next step" current. The session can end at any time (a sleep test
+that doesn't come back, a closed terminal), and the next figure-out session starts from the journal.
+
+When it works: turn the change into a fix module under fixes/ (AGENTS.md step 4), prove it (chromarchy revert <id>,
+check fails; chromarchy fix <id>, check passes) and add what you learned to the playbook. Commit nothing and push
+nothing. Then tell the owner it's fixed and that the next step is to share it: when they exit you, chromarchy asks
+whether it works and runs "chromarchy contribute", which shows them the diff, adds their report and opens the
+pull request. If they'd rather stay here, they can run chromarchy contribute themselves.
 EOF
 }
 
 # Which agent to start: CHROMARCHY_AGENT, else Omarchy's default agent, else the
-# first known agent on PATH. Sets AGENT_CMD (array) and AGENT_DESC; sets
-# NO_OMARCHY_DEFAULT=1 when Omarchy has agents but no default picked.
+# first known agent on PATH. Sets AGENT_KIND (claude | other), AGENT_CMD (array,
+# the prompt goes last) and AGENT_DESC; sets NO_OMARCHY_DEFAULT=1 when Omarchy
+# has agents but no default picked.
+#
+# Claude Code is started directly, with the flags omarchy-agent gives it, because
+# omarchy-agent can't pass --session-id or --resume, and those let a later
+# figure-out session reopen the same conversation.
 pick_agent() {
-  AGENT_CMD=() AGENT_DESC="" NO_OMARCHY_DEFAULT=0
+  AGENT_KIND=other AGENT_CMD=() AGENT_DESC="" NO_OMARCHY_DEFAULT=0
   if [[ -n ${CHROMARCHY_AGENT:-} ]]; then
     read -r -a AGENT_CMD <<<"$CHROMARCHY_AGENT"
     AGENT_DESC="$CHROMARCHY_AGENT (from CHROMARCHY_AGENT)"
     return 0
   fi
+  local def=""
+  have omarchy-default-agent && def=$(omarchy-default-agent 2>/dev/null | head -n 1)
+  if [[ $def == claude ]] && have claude; then
+    AGENT_KIND=claude AGENT_CMD=(claude --permission-mode auto)
+    AGENT_DESC="your Omarchy default agent (claude)"
+    return 0
+  fi
   if have omarchy-agent; then
-    local def=""
-    have omarchy-default-agent && def=$(omarchy-default-agent 2>/dev/null | head -n 1)
     if [[ -n $def ]] || ! have omarchy-default-agent; then
       AGENT_CMD=(omarchy-agent --inline --prompt)
       AGENT_DESC="your Omarchy default agent${def:+ ($def)}"
@@ -213,6 +293,7 @@ pick_agent() {
   for a in claude codex opencode; do
     if have "$a"; then
       case $a in
+        claude) AGENT_KIND=claude AGENT_CMD=(claude --permission-mode auto) ;;
         opencode) AGENT_CMD=(opencode --prompt) ;;
         *) AGENT_CMD=("$a") ;;
       esac
@@ -223,14 +304,37 @@ pick_agent() {
   return 1
 }
 
+# run_agent feature prompt resume(0|1): start the agent in the checkout and wait.
+run_agent() {
+  local f=$1 prompt=$2 resume=$3 sid rc start
+  if [[ $AGENT_KIND != claude ]]; then
+    (cd "$CHROMARCHY_HOME" && "${AGENT_CMD[@]}" "$prompt")
+    return
+  fi
+  sid=$(session_get "$f" .claude_session)
+  if (( resume )) && [[ -n $sid ]]; then
+    start=$SECONDS
+    (cd "$CHROMARCHY_HOME" && "${AGENT_CMD[@]}" --resume "$sid" -- "$prompt")
+    rc=$?
+    # A conversation Claude Code no longer has fails at once: start a new one; the journal carries over.
+    (( rc == 0 || SECONDS - start > 15 )) && return "$rc"
+    say "Couldn't reopen the earlier conversation; starting a new one from the journal."
+  fi
+  sid=$(cat /proc/sys/kernel/random/uuid)
+  session_set "$f" '.claude_session = $s' --arg s "$sid"
+  (cd "$CHROMARCHY_HOME" && "${AGENT_CMD[@]}" --session-id "$sid" --name "chromarchy figure-out $f" -- "$prompt")
+}
+
 cmd_figure_out() {
-  local feature="" launch=1
+  local feature="" launch=1 fresh=0
   while (( $# )); do
     case $1 in
       --no-agent) launch=0 ;;
+      --new) fresh=1 ;;
       -h | --help)
-        say "Usage: chromarchy figure-out <feature> [--no-agent]"
+        say "Usage: chromarchy figure-out <feature> [--no-agent] [--new]"
         say "Asks what you see, gathers the facts and starts your coding agent on the feature's playbook."
+        say "Run it again to pick up where the last session left off; --new starts over."
         say "Features: ${FEATURE_ORDER[*]}"
         return 0 ;;
       -*) die "figure-out: unknown option $1" ;;
@@ -242,10 +346,34 @@ cmd_figure_out() {
   [[ $feature == sleep ]] && feature=suspend
   [[ " ${FEATURE_ORDER[*]} " == *" $feature "* ]] || die "figure-out: unknown feature '$feature' (one of: ${FEATURE_ORDER[*]})"
 
-  local label=${FEATURE_LABEL[$feature]:-$feature}
+  local label=${FEATURE_LABEL[$feature]:-$feature} sdir resume=0
+  sdir=$(session_dir "$feature")
   head1 "Chromarchy: figuring out ${label,,} on this machine"
-  say "First a few questions about what you see, then Chromarchy gathers what it can read"
-  say "(read-only, no sudo) and hands both to your coding agent."
+
+  # An open session from before: offer to pick it up.
+  if session_open "$feature"; then
+    local started runs next
+    started=$(session_get "$feature" .started)
+    runs=$(session_get "$feature" '.runs | length')
+    next=$(journal_next_step "$feature")
+    say "You started on this ${started%%T*} (${runs:-0} session(s) so far)."
+    [[ -n $(owner_answer "$feature" symptom_text) ]] && say "  You said: $(owner_answer "$feature" symptom_text)"
+    [[ -n $next ]] && { say "  Next step, from the journal:"; printf '%s\n' "$next" | sed 's/^/    /'; }
+    if (( fresh )) || ! ask_yn "Pick up where you left off?" y; then
+      if (( fresh )) || ask_yn "Start over? The old notes are kept in $sdir-<date>." y; then
+        mv "$sdir" "$sdir-$(date -u +%Y%m%dT%H%M%SZ)"
+      else
+        say "Nothing changed."
+        return 0
+      fi
+    else
+      resume=1
+    fi
+  fi
+  (( resume )) || {
+    say "First a few questions about what you see, then Chromarchy gathers what it can read"
+    say "(read-only, no sudo) and hands both to your coding agent."
+  }
 
   local ident json
   ident=$(identify_json)
@@ -256,41 +384,53 @@ cmd_figure_out() {
     | "  [\(.status)] \(.message)" + (if (.hint // "") != "" then "\n         -> \(.hint)" else "" end)' <<<"$json"
 
   head1 "Your turn"
-  local answers
-  if declare -F "questions_$feature" >/dev/null; then
-    answers=$("questions_$feature")
+  mkdir -p "$STATE_DIR/answers"
+  local answers af
+  af=$(answers_file "$feature")
+  if (( resume )); then
+    local changed
+    changed=$(ask_text "Anything changed or new since last time (tried something, it happened again...)? (Enter to skip)")
+    answers=$(cat "$af" 2>/dev/null || echo '{}')
+    [[ -n $changed ]] && answers=$(jq --arg t "$(now_iso)" --arg c "$changed" \
+      '.updates = ((.updates // []) + [{time: $t, said: $c}])' <<<"$answers")
   else
-    answers=$(questions_generic)
+    session_new "$feature"
+    if declare -F "questions_$feature" >/dev/null; then
+      answers=$("questions_$feature")
+    else
+      answers=$(questions_generic)
+    fi
+    [[ -n $answers ]] || answers='{}'
+    answers=$(jq --arg t "$(now_iso)" '. + {answered: $t}' <<<"$answers")
   fi
-  [[ -n $answers ]] || answers='{}'
-  answers=$(jq --arg t "$(now_iso)" --arg b "$(readf /proc/sys/kernel/random/boot_id)" \
-    '. + {answered: $t, boot_id: $b}' <<<"$answers")
-  mkdir -p "$STATE_DIR/answers" "$STATE_DIR/figure-out"
-  printf '%s\n' "$answers" >"$(answers_file "$feature")"
+  answers=$(jq --arg b "$(readf /proc/sys/kernel/random/boot_id)" '. + {boot_id: $b}' <<<"$answers")
+  printf '%s\n' "$answers" >"$af"
 
-  local stamp notes ctx
+  local stamp notes ctx journal=$sdir/journal.md
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
-  notes=$STATE_DIR/figure-out/$feature-$stamp.md
-  ctx=$STATE_DIR/figure-out/context-$stamp.json
+  notes=$sdir/notes-$stamp.md
+  ctx=$sdir/context-$stamp.json
   cmd_context >"$ctx" 2>/dev/null || true
   {
-    printf '# figure-out: %s\n\n' "$feature"
+    printf '# figure-out: %s (%s)\n\n' "$feature" "$( ((resume)) && echo "continued" || echo "first session")"
     jq -r '.machine | "Board \(.board) (\(.platform // "unknown platform")), firmware \(.firmware.version // "?"), kernel \(.software.kernel)"' <<<"$json"
     printf '\nGathered %s by chromarchy %s.\n\n## The owner says\n\n' "$(now_iso)" "$CHROMARCHY_VERSION"
-    jq -r 'del(.boot_id) | to_entries[] | "- \(.key): \(.value)"' <<<"$answers"
+    jq -r 'del(.boot_id, .updates) | to_entries[] | "- \(.key): \(.value)"' <<<"$answers"
+    jq -r '(.updates // [])[] | "- update \(.time): \(.said)"' <<<"$answers"
     printf '\n## Check results\n\n'
     jq -r --arg f "$feature" '.results[] | select(.feature == $f)
       | "- [\(.status)] \(.message)" + (if (.hint // "") != "" then " (\(.hint))" else "" end)' <<<"$json"
     printf '\n## Facts\n'
     if declare -F "facts_$feature" >/dev/null; then "facts_$feature"; else facts_generic; fi
   } >"$notes"
+  session_set "$feature" '.runs += [{time: $t, notes: $n}] | .updated = $t' --arg t "$(now_iso)" --arg n "$notes"
 
   head1 "Saved"
-  say "  Your answers and the facts: $notes"
-  say "  Machine snapshot:           $ctx"
+  say "  This session's notes: $notes"
+  say "  Journal (kept by your agent, read next time): $journal"
 
   local prompt
-  prompt=$(agent_prompt "$feature" "$notes" "$ctx")
+  prompt=$(agent_prompt "$feature" "$notes" "$ctx" "$journal" "$resume")
   if (( ! launch )) || ! tty_ok; then
     say ""
     say "To work on it with a coding agent, start one in $CHROMARCHY_HOME and give it this:"
@@ -310,15 +450,16 @@ cmd_figure_out() {
     fi
     return 0
   fi
+  session_set "$feature" '.agent = $a' --arg a "$AGENT_DESC"
   say ""
   say "Your agent will work in $CHROMARCHY_HOME. It may ask to run commands with sudo or to put"
   say "the machine to sleep; it should say what each step does first. Save your work before sleep tests."
   if ask_yn "Start $AGENT_DESC now?" y; then
-    (cd "$CHROMARCHY_HOME" && "${AGENT_CMD[@]}" "$prompt")
+    run_agent "$feature" "$prompt" "$resume"
     figure_wrap_up "$feature" "$json"
     return 0
   fi
-  say "Later: run this again, or start your agent in $CHROMARCHY_HOME and give it the instructions above."
+  say "Later: run this again to pick up here, or start your agent in $CHROMARCHY_HOME with the instructions above."
   say "Once it works: chromarchy contribute"
 }
 
@@ -336,9 +477,10 @@ figure_wrap_up() { # feature check-json-from-before
   local def=n
   [[ $(jq -r --arg f "$f" '.features[$f] // ""' <<<"$after") == ok ]] && def=y
   if ! ask_yn "Is ${label,,} working well now?" "$def"; then
-    say "Your answers and notes are kept. Run chromarchy figure-out $f again to pick up where you left off."
+    say "The session stays open. Run chromarchy figure-out $f again to pick up where you left off."
     return 0
   fi
+  session_set "$f" '.status = "resolved" | .resolved = $t' --arg t "$(now_iso)"
   local af
   af=$(answers_file "$f")
   if [[ -f $af ]]; then

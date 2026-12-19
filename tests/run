@@ -388,7 +388,7 @@ jq -e '.results[] | select(.feature == "suspend" and .check == "lid-switch" and 
 
 # figure-out, not interactive: saves answers and notes, prints the agent prompt, starts nothing.
 run_cli screebo-nosleep figure-out suspend
-notes=$(compgen -G "$WORK/screebo-nosleep-state/figure-out/suspend-*.md" | head -1)
+notes=$(compgen -G "$WORK/screebo-nosleep-state/figure-out/suspend/notes-*.md" | head -1)
 if (( RC == 0 )) && [[ -n $notes ]] && grep -q '### Lid and sleep settings' "$notes"; then
   pass "figure-out: writes the notes file with suspend facts"
 else
@@ -398,6 +398,23 @@ fi
   fail "figure-out: answers not saved"
 grep -q 'playbooks/suspend.md' <<<"$OUT" && grep -q "$notes" <<<"$OUT" &&
   pass "figure-out: prints a prompt naming the playbook and the notes" || fail "figure-out: prompt incomplete" "$OUT"
+grep -q 'journal.md' <<<"$OUT" && pass "figure-out: the prompt asks the agent to keep the journal" ||
+  fail "figure-out: no journal in the prompt"
+
+# A second run on the same feature picks up the open session.
+printf '## Next step\n\nTry rtcwake with cros_ec_typec unloaded\n' >>"$WORK/screebo-nosleep-state/figure-out/suspend/journal.md"
+sleep 1
+run_cli screebo-nosleep figure-out suspend
+runs=$(jq '.runs | length' "$WORK/screebo-nosleep-state/figure-out/suspend/session.json" 2>/dev/null)
+grep -q "Pick up\|Continue the chromarchy figure-out session" <<<"$OUT" && [[ $runs == 2 ]] &&
+  pass "figure-out: a second run resumes the session" || fail "figure-out: did not resume (runs $runs)" "$OUT"
+grep -q "Try rtcwake with cros_ec_typec unloaded" <<<"$OUT" && pass "figure-out: resume shows the journal's next step" ||
+  fail "figure-out: next step not shown"
+run_cli screebo-nosleep figure-out suspend --new
+[[ $(jq '.runs | length' "$WORK/screebo-nosleep-state/figure-out/suspend/session.json") == 1 ]] &&
+  compgen -G "$WORK/screebo-nosleep-state/figure-out/suspend-2*" >/dev/null &&
+  pass "figure-out: --new starts over and keeps the old session" || fail "figure-out: --new did not start over"
+
 run_cli screebo-nosleep figure-out nonsense
 (( RC != 0 )) && pass "figure-out: unknown feature refused" || fail "figure-out: accepted an unknown feature"
 
