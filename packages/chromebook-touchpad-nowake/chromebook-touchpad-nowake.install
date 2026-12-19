@@ -1,0 +1,24 @@
+# shellcheck shell=bash
+# pacman install script for chromebook-touchpad-nowake
+
+# Apply to the touchpad that is already bound: udev rules only act on new events.
+_set_wakeup() {
+  local d
+  for d in /sys/bus/i2c/drivers/elan_i2c/*/power/wakeup /sys/bus/i2c/drivers/cyapa/*/power/wakeup; do
+    [[ -w $d ]] && echo "$1" >"$d"
+  done
+  return 0
+}
+
+post_install() {
+  _set_wakeup disabled
+  echo ":: chromebook-touchpad-nowake: the touchpad no longer wakes the system from sleep."
+}
+
+post_upgrade() {
+  _set_wakeup disabled
+}
+
+post_remove() {
+  _set_wakeup enabled
+}

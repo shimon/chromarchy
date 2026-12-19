@@ -132,6 +132,12 @@ cmd_report() {
   head1 "Your report ($out)"
   printf '%s\n' "$yaml"
   say ""
+  # chromarchy contribute puts the report in the checkout, to go in its pull request.
+  if [[ -n ${REPORT_INTO:-} ]]; then
+    mkdir -p "$REPORT_INTO/$(dirname "$rel")" && cp "$out" "$REPORT_INTO/$rel" &&
+      say "Added to the pull request as $rel"
+    return 0
+  fi
   submit_report "$out" "$rel" "$board" "$id"
 }
 

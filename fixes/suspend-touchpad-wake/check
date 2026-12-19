@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Needed when a Chromebook I2C touchpad (elan_i2c, cyapa) may wake the system. Read-only.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+
+found=0 enabled=0
+for w in "$CHROMARCHY_SYSROOT"/sys/bus/i2c/drivers/{elan_i2c,cyapa}/*/power/wakeup; do
+  [[ -r $w ]] || continue
+  found=1
+  [[ $(cat "$w") == enabled ]] && enabled=1
+done
+if (( ! found )); then
+  echo "No elan_i2c or cyapa touchpad here"
+  exit 2
+fi
+if (( ! enabled )); then
+  echo "The touchpad can't wake the system"
+  exit 0
+fi
+if pkg_all_current "$(fix_json .package_dir)" chromebook-touchpad-nowake; then
+  echo "chromebook-touchpad-nowake is installed, but the touchpad can still wake the system: reboot or reinstall it"
+else
+  echo "The touchpad can wake the system: its interrupt while suspending ends sleep right after the lid closes"
+fi
+exit 1

@@ -90,7 +90,7 @@ make_redrix() { # Alder Lake, SOF rt5682 + 4x MAX98390, OV5675, cros_fp
   put "$r" /sys/class/power_supply/BAT0/charge_control_end_threshold 100
   put "$r" /sys/class/power_supply/BAT0/charge_control_start_threshold 0
   put "$r" /sys/class/net/wlan0/device/device 0x51f0
-  put "$r" /proc/bus/input/devices $'I: Bus=0011 Vendor=0001 Product=0001 Version=ab83\nN: Name="AT Translated Set 2 keyboard"\n\nI: Bus=0018 Vendor=27c6 Product=0f00 Version=0100\nN: Name="ELAN2513:00 04F3:4058 Touchscreen"\n\nI: Bus=0018 Vendor=093a Product=0255 Version=0100\nN: Name="PIXA2303:00 093A:0255 Touchpad"\n'
+  put "$r" /proc/bus/input/devices $'I: Bus=0011 Vendor=0001 Product=0001 Version=ab83\nN: Name="AT Translated Set 2 keyboard"\n\nI: Bus=0019 Vendor=0000 Product=0005 Version=0000\nN: Name="Lid Switch"\n\nI: Bus=0018 Vendor=27c6 Product=0f00 Version=0100\nN: Name="ELAN2513:00 04F3:4058 Touchscreen"\n\nI: Bus=0018 Vendor=093a Product=0255 Version=0100\nN: Name="PIXA2303:00 093A:0255 Touchpad"\n'
   mkdir -p "$r/sys/bus/pci/devices/0000:00:14.5"
   put "$r" /sys/bus/pci/devices/0000:00:14.5/class 0x080501
 }
@@ -106,7 +106,7 @@ make_screebo() { # Meteor Lake (rex), audio not set up yet: no sound card
   put "$r" /proc/asound/cards "--- no soundcards ---"
   acpi "$r" GOOG0007
   put "$r" /sys/class/net/wlan0/device/device 0x7e40
-  put "$r" /proc/bus/input/devices $'I: Bus=0011 Vendor=0001 Product=0001 Version=ab83\nN: Name="AT Translated Set 2 keyboard"\n\nI: Bus=0018 Vendor=04f3 Product=3282 Version=0100\nN: Name="ELAN0000:00 04F3:3282 Touchpad"\n'
+  put "$r" /proc/bus/input/devices $'I: Bus=0011 Vendor=0001 Product=0001 Version=ab83\nN: Name="AT Translated Set 2 keyboard"\n\nI: Bus=0019 Vendor=0000 Product=0005 Version=0000\nN: Name="Lid Switch"\n\nI: Bus=0018 Vendor=04f3 Product=3282 Version=0100\nN: Name="ELAN0000:00 04F3:3282 Touchpad"\n'
   # A USB (UVC) camera. In sysfs, bus/usb/devices entries are symlinks, so
   # <interface>/.. is the USB device with idVendor/idProduct.
   mkdir -p "$r/sys/devices/usb3/3-6/3-6:1.0" "$r/sys/bus/usb/devices"
@@ -138,7 +138,7 @@ printf "numid=39,iface=MIXER,name=\x27Dmic0 Capture Switch\x27\n  ; type=BOOLEAN
   stub alsaucm '[[ ${FAKE_UCM:-0} == 1 ]] || { echo "alsaucm: error failed to open sound card" >&2; exit 1; }
 echo "  0: HiFi"'
   stub systemctl 'case "$1" in is-active) echo inactive; exit 3 ;; is-enabled) echo disabled; exit 1 ;; show) echo "" ;; *) exit 1 ;; esac'
-  stub journalctl 'exit 0'
+  stub journalctl '[[ -n ${FAKE_LOGIND:-} && "$*" == *systemd-logind* ]] && printf "%b" "$FAKE_LOGIND"; exit 0'
   stub pacman 'if [[ $1 == -Q && -n ${2:-} ]]; then case $2 in mesa) echo "mesa 1:26.0.1-1" ;; pipewire) echo "pipewire 1:1.6.0-1" ;; sof-firmware) echo "sof-firmware 2025.12-1" ;; *) echo "error: package \x27$2\x27 was not found" >&2; exit 1 ;; esac; else exit 1; fi'
   stub hyprctl 'exit 1'
   stub keyd 'case $1 in check) grep -q "^\[ids\]" "$2" ;; *) exit 0 ;; esac'
@@ -171,7 +171,9 @@ run_cli() {
     CHROMARCHY_KEYD_DIR="$WORK/$m-keyd" \
     CHROMARCHY_KERNEL="${KERNEL:-6.19.2-arch1-1}" \
     CHROMARCHY_UPSTREAM=chromarchy-test/does-not-exist \
-    FAKE_AUDIO="${FAKE_AUDIO:-0}" FAKE_UCM="${FAKE_UCM:-0}" \
+    FAKE_AUDIO="${FAKE_AUDIO:-0}" FAKE_UCM="${FAKE_UCM:-0}" FAKE_LOGIND="${FAKE_LOGIND:-}" \
+    ${CHROMARCHY_AGENT:+CHROMARCHY_AGENT="$CHROMARCHY_AGENT"} \
+    ${CHROMARCHY_ASSUME:+CHROMARCHY_ASSUME="$CHROMARCHY_ASSUME"} \
     "$CLI" "$@" </dev/null 2>"$log")
   RC=$?
   if (( VERBOSE )); then
@@ -361,6 +363,111 @@ if jq -e . >/dev/null 2>&1 <<<"$OUT"; then
 else
   fail "screebo: plan --json did not print JSON (rc $RC)" "$(head -c 400 <<<"$OUT"; tail -5 "$WORK/screebo.log")"
 fi
+
+# --- suspend: never slept this boot ------------------------------------------------------
+cp -a "$WORK/screebo" "$WORK/screebo-nosleep"
+mkdir -p "$WORK/screebo-nosleep-home"
+put "$WORK/screebo-nosleep" /sys/power/suspend_stats/success 0
+put "$WORK/screebo-nosleep" /proc/sys/kernel/random/boot_id 11111111-2222-3333-4444-555555555555
+suspend_cycle() { jq -r '[.results[] | select(.feature == "suspend" and .check == "cycle")][0] | "\(.status) \(.message)"' <<<"$1"; }
+
+run_cli screebo-nosleep check --json --no-save
+[[ $(suspend_cycle "$OUT") == unknown* ]] && pass "suspend: no sleep and no lid close is not tested" ||
+  fail "suspend: expected unknown" "$(suspend_cycle "$OUT")"
+jq -e '.results[] | select(.feature == "suspend" and .check == "cycle") | .hint | test("figure-out suspend")' >/dev/null <<<"$OUT" &&
+  pass "suspend: not-tested hint points at figure-out" || fail "suspend: not-tested hint lacks figure-out"
+
+FAKE_LOGIND='Lid closed.\nLid opened.\nLid closed.\n' run_cli screebo-nosleep check --json --no-save
+[[ $(suspend_cycle "$OUT") == "fail The lid was closed 2 time(s)"* ]] && pass "suspend: lid closed but no sleep fails" ||
+  fail "suspend: lid closes not counted" "$(suspend_cycle "$OUT")"
+
+put "$WORK/screebo-nosleep" /proc/bus/input/devices $'I: Bus=0011 Vendor=0001 Product=0001 Version=ab83\nN: Name="AT Translated Set 2 keyboard"\n'
+run_cli screebo-nosleep check --json --no-save
+jq -e '.results[] | select(.feature == "suspend" and .check == "lid-switch" and .status == "warn")' >/dev/null <<<"$OUT" &&
+  pass "suspend: missing lid switch device warns" || fail "suspend: missing lid switch not reported"
+
+# --- suspend: sleeps, but never reaches S0ix (screebo: stale LPIT counter, total_hw_sleep 0) ----
+cp -a "$WORK/screebo" "$WORK/screebo-nos0ix"
+mkdir -p "$WORK/screebo-nos0ix-home" "$WORK/screebo-nos0ix/sys/module/intel_pmc_core"
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/success 4
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/total_hw_sleep 0
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/last_hw_sleep 0
+put "$WORK/screebo-nos0ix" /sys/devices/system/cpu/cpuidle/low_power_idle_system_residency_us 152328634988
+suspend_s0ix() { jq -r '[.results[] | select(.feature == "suspend" and .check == "s0ix")][0] | "\(.status) \(.message)"' <<<"$1"; }
+run_cli screebo-nos0ix check --json --no-save
+[[ $(suspend_s0ix "$OUT") == "fail Suspended 4 time(s), but the chip never reached S0ix"* ]] &&
+  pass "suspend: zero hardware sleep fails even with a stale LPIT counter" ||
+  fail "suspend: zero hardware sleep not caught" "$(suspend_s0ix "$OUT")"
+[[ $(jq -r .features.suspend <<<"$OUT") == fail ]] && pass "suspend: no S0ix makes the feature fail" ||
+  fail "suspend: feature status with no S0ix" "$(jq -r .features.suspend <<<"$OUT")"
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/total_hw_sleep 1712000000
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/last_hw_sleep 58000000
+run_cli screebo-nos0ix check --json --no-save
+[[ $(suspend_s0ix "$OUT") == "ok Reached S0ix while asleep (1712 s"* ]] && pass "suspend: hardware sleep counts as S0ix" ||
+  fail "suspend: hardware sleep not reported" "$(suspend_s0ix "$OUT")"
+
+# --- suspend: an ELAN touchpad that may wake the system --------------------------------
+put "$WORK/screebo-nos0ix" /sys/bus/i2c/drivers/elan_i2c/i2c-ELAN0000:00/power/wakeup enabled
+run_cli screebo-nos0ix check --json --no-save
+jq -e '.results[] | select(.feature == "suspend" and .check == "touchpad-wake" and .status == "warn")' >/dev/null <<<"$OUT" &&
+  pass "suspend: touchpad wake warns" || fail "suspend: touchpad wake not reported"
+run_cli screebo-nos0ix plan --json
+jq -e '.[] | select(.id == "suspend-touchpad-wake" and .state == "needed")' >/dev/null 2>&1 <<<"$OUT" &&
+  pass "suspend: plan offers suspend-touchpad-wake" || fail "suspend: plan lacks suspend-touchpad-wake" "$(head -c 300 <<<"$OUT")"
+put "$WORK/screebo-nos0ix" /sys/bus/i2c/drivers/elan_i2c/i2c-ELAN0000:00/power/wakeup disabled
+run_cli screebo-nos0ix check --json --no-save
+jq -e '[.results[] | select(.check == "touchpad-wake")] | length == 0' >/dev/null <<<"$OUT" &&
+  pass "suspend: touchpad without wake is quiet" || fail "suspend: touchpad without wake still warns"
+
+# figure-out, not interactive: saves answers and notes, prints the agent prompt, starts nothing.
+run_cli screebo-nosleep figure-out suspend
+notes=$(compgen -G "$WORK/screebo-nosleep-state/figure-out/suspend-*.md" | head -1)
+if (( RC == 0 )) && [[ -n $notes ]] && grep -q '### Lid and sleep settings' "$notes"; then
+  pass "figure-out: writes the notes file with suspend facts"
+else
+  fail "figure-out: no notes file (rc $RC)" "$(tail -5 "$WORK/screebo-nosleep.log")"
+fi
+[[ -f $WORK/screebo-nosleep-state/answers/suspend.json ]] && pass "figure-out: saves answers" ||
+  fail "figure-out: answers not saved"
+grep -q 'playbooks/suspend.md' <<<"$OUT" && grep -q "$notes" <<<"$OUT" &&
+  pass "figure-out: prints a prompt naming the playbook and the notes" || fail "figure-out: prompt incomplete" "$OUT"
+run_cli screebo-nosleep figure-out nonsense
+(( RC != 0 )) && pass "figure-out: unknown feature refused" || fail "figure-out: accepted an unknown feature"
+
+# An owner who said "closing the lid does nothing" makes the check fail, not "not tested".
+jq -n '{symptom: "nothing", answered: "2026-12-18T21:00:00Z", boot_id: "x"}' \
+  >"$WORK/screebo-nosleep-state/answers/suspend.json"
+run_cli screebo-nosleep check --json --no-save
+[[ $(suspend_cycle "$OUT") == "fail You said: Nothing happens"* ]] && pass "suspend: owner's answer fails the check" ||
+  fail "suspend: owner's answer ignored" "$(suspend_cycle "$OUT")"
+
+# --- contribute: a copy of this checkout, so the real one is never touched ------------------
+CO=$WORK/checkout
+cp -a "$ROOT" "$CO"
+rm -rf "$CO/.git/hooks"
+git -C "$CO" add -A >/dev/null 2>&1
+git -C "$CO" -c user.name=t -c user.email=t@example.invalid commit -qm "test base" --allow-empty >/dev/null 2>&1
+git -C "$CO" branch --unset-upstream >/dev/null 2>&1
+git -C "$CO" update-ref refs/remotes/origin/main HEAD
+CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute
+grep -q "has no changes" <<<"$OUT" && pass "contribute: a clean checkout has nothing to send" ||
+  fail "contribute: clean checkout not recognised (rc $RC)" "$OUT$(tail -3 "$WORK/screebo-nosleep.log")"
+mkdir -p "$CO/fixes/suspend-test"
+printf '{"id": "suspend-test"}\n' >"$CO/fixes/suspend-test/fix.json"
+CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute suspend
+grep -q "Not sent" <<<"$OUT" && [[ -z $(git -C "$CO" log --oneline origin/main..HEAD) ]] &&
+  pass "contribute: sends nothing without a yes" || fail "contribute: acted without a yes" "$OUT"
+CHROMARCHY_ASSUME=yes CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute suspend
+br=$(git -C "$CO" branch --show-current)
+if [[ $br == chromarchy/screebo-suspend-* ]] && grep -q "fixes/suspend-test/fix.json" <<<"$(git -C "$CO" show --stat HEAD)"; then
+  pass "contribute: commits the fix on a new branch"
+else
+  fail "contribute: no commit on a chromarchy/ branch ($br)" "$OUT"
+fi
+grep -q "reports/screebo/" <<<"$(git -C "$CO" show --stat HEAD)" && pass "contribute: the report goes in the same commit" ||
+  fail "contribute: report missing from the commit" "$(git -C "$CO" show --stat HEAD)"
+grep -q "gh auth login" <<<"$OUT" && pass "contribute: without gh, prints how to send it" ||
+  fail "contribute: no manual steps without gh" "$OUT"
 
 # check never needs root and never writes outside its state dir.
 before=$(find "$WORK/screebo" -newer "$WORK/screebo-state/baseline.json" 2>/dev/null | wc -l)
