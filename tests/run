@@ -364,6 +364,38 @@ else
   fail "screebo: plan --json did not print JSON (rc $RC)" "$(head -c 400 <<<"$OUT"; tail -5 "$WORK/screebo.log")"
 fi
 
+# --- recommended tools: vainfo missing ------------------------------------------------------
+# A stub dir without vainfo. Skipped if the test machine has a real vainfo on PATH.
+if PATH="/usr/local/bin:/usr/bin:/bin" command -v vainfo >/dev/null; then
+  skip "tools: missing vainfo warning" "this machine has vainfo installed"
+else
+  NOVA=$WORK/stubs-novainfo
+  cp -r "$STUBS" "$NOVA" && rm -f "$NOVA/vainfo"
+  STUBS_SAVED=$STUBS STUBS=$NOVA
+  run_cli screebo check --json
+  TLOG=$(cat "$WORK/screebo.log")
+  [[ $TLOG == *"[WARN] Some recommended tools are missing (vainfo)"* && $TLOG == *"chromarchy tools"* ]] &&
+    pass "tools: check warns that vainfo is missing" || fail "tools: no missing-tools warning" "$TLOG"
+  jq -e . >/dev/null 2>&1 <<<"$OUT" && pass "tools: check --json stays valid JSON with the warning" ||
+    fail "tools: check --json broken by the warning" "$(head -c 300 <<<"$OUT")"
+  jq -e '.results[] | select(.check == "tools" and .status == "info" and (.message | contains("vainfo")))' >/dev/null <<<"$OUT" &&
+    pass "tools: check results record the missing tool" || fail "tools: no tools result in check JSON"
+  [[ $TLOG != *"sudo is disabled"* ]] && pass "tools: check never installs on its own" || fail "tools: check ran sudo"
+  run_cli screebo tools
+  [[ $OUT == *"[MISS] vainfo (libva-utils)"* && $OUT == *"sudo pacman -S --needed libva-utils"* && $OUT == *"[ OK ] alsaucm (alsa-utils)"* ]] &&
+    pass "tools: lists packages, reasons and the install command" || fail "tools: chromarchy tools output" "$OUT"
+  [[ $OUT != *fprintd* ]] && pass "tools: fprintd only recommended with a ChromeOS fingerprint reader" ||
+    fail "tools: fprintd recommended without cros_fp" "$OUT"
+  ln -s "$WORK/screebo" "$WORK/screebo-fresh"
+  run_cli screebo-fresh plan
+  [[ $(cat "$WORK/screebo-fresh.log") == *"recommended tools are missing"* ]] &&
+    pass "tools: first run of any command warns" || fail "tools: first plan run did not warn" "$(cat "$WORK/screebo-fresh.log")"
+  STUBS=$STUBS_SAVED
+  run_cli screebo check --json
+  [[ $(cat "$WORK/screebo.log") != *"recommended tools"* ]] && pass "tools: no warning when every tool is installed" ||
+    fail "tools: warned with every tool installed" "$(cat "$WORK/screebo.log")"
+fi
+
 # --- suspend: never slept this boot ------------------------------------------------------
 cp -a "$WORK/screebo" "$WORK/screebo-nosleep"
 mkdir -p "$WORK/screebo-nosleep-home"

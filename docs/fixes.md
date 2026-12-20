@@ -68,3 +68,6 @@ which give `have`, `readf` (reads through `CHROMARCHY_SYSROOT`), `say`, `as_root
   `chromarchy fix <id>`, it passes. Put a report for the board in the same pull request.
 - If no probe in `lib/checks/` shows the problem, add one: the report can only say "fixed by Chromarchy" for what
   `check` can see.
+  If the probe runs a command from a package Omarchy may not have, guard it with `have`, report `unknown` when it
+  is missing, and add the command, its package and why it is needed to `RECOMMENDED_TOOLS` in `lib/tools.sh`, so
+  `check` warns about it and `chromarchy tools` offers to install it.
