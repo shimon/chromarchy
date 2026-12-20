@@ -41,7 +41,23 @@ check_suspend() {
     fi
   else
     res suspend cycle ok "Suspended and resumed ${successes} time(s) this boot"
-    if [[ $mode == s2idle && -n $residency ]]; then
+    # The kernel adds each suspend's hardware sleep (S0ix time, from intel_pmc_core or amd_pmc) to
+    # total_hw_sleep. Prefer it to the LPIT counter low_power_idle_system_residency_us, which on some
+    # boards holds a stale value that never moves (seen on screebo: 152333 s after 4 hours of uptime).
+    local hw_total hw_last
+    hw_total=$(readf /sys/power/suspend_stats/total_hw_sleep)
+    hw_last=$(readf /sys/power/suspend_stats/last_hw_sleep)
+    if [[ $mode == s2idle && -n $hw_total ]] && { exists /sys/module/intel_pmc_core || exists /sys/module/amd_pmc; }; then
+      if [[ $hw_total == 0 ]]; then
+        res suspend s0ix fail "Suspended ${successes} time(s), but the chip never reached S0ix (0 s of hardware sleep)" \
+          "Asleep, the battery drains several times faster than it should (screebo: about 2% an hour instead of well under 1%). Something blocks S0ix: see playbooks/suspend.md, step 4. ${figure}"
+      elif [[ $hw_last == 0 ]]; then
+        res suspend s0ix warn "The last suspend did not reach S0ix ($(( hw_total / 1000000 )) s of hardware sleep this boot in all)" \
+          "S0ix works sometimes. See playbooks/suspend.md, step 4."
+      else
+        res suspend s0ix ok "Reached S0ix while asleep ($(( hw_total / 1000000 )) s of hardware sleep this boot)"
+      fi
+    elif [[ $mode == s2idle && -n $residency ]]; then
       if [[ $residency == 0 ]]; then
         res suspend s0ix warn "Suspends happened, but the CPU never reached its deepest idle state (S0ix 0 us)" \
           "The battery drains fast while asleep. A device is blocking S0ix; see playbooks/suspend.md in the chromarchy repo."
@@ -62,6 +78,17 @@ check_suspend() {
   if [[ -r $R/proc/bus/input/devices ]] && ! grep -q '^N: Name="Lid Switch"' "$R/proc/bus/input/devices"; then
     res suspend lid-switch warn "No lid switch input device: the kernel does not report the lid" \
       "Closing the lid can't suspend until it does. $figure"
+  fi
+
+  # Chromebook I2C touchpads (elan_i2c, cyapa) interrupt while suspending: if they may wake the
+  # system, s2idle ends about 2 s after the lid closes. ChromeOS keeps them from waking it.
+  local w tp_wake=0
+  for w in "$R"/sys/bus/i2c/drivers/{elan_i2c,cyapa}/*/power/wakeup; do
+    [[ -r $w && $(cat "$w") == enabled ]] && tp_wake=1
+  done
+  if (( tp_wake )); then
+    res suspend touchpad-wake warn "The touchpad can wake the system, which ends sleep right after the lid closes" \
+      "Fix: chromarchy fix suspend-touchpad-wake"
   fi
 
   # --- Hibernation and lid close (informational) ----------------------------------

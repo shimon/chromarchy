@@ -4,8 +4,8 @@ How to debug suspend on a Chromebook running Omarchy on MrChromebox UEFI firmwar
 coding agents. Work through the steps in order and write down what you find: the report needs it.
 
 **Status of this playbook:** first draft (December 2026). Steps 1 to 5 are general and well tested on Intel
-laptops. The known-issues list at the end comes from community threads and has not yet been reproduced on a
-Chromarchy board. Add what you learn.
+laptops. The known-issues list at the end comes mostly from community threads; entries confirmed on a Chromarchy
+board say so. Add what you learn.
 
 ## Safety first
 
@@ -45,7 +45,7 @@ again.
 
 | The owner says | Start at |
 | --- | --- |
-| Closing the lid does nothing; the screen stays on | Step 2 (lid handling and inhibitors), then step 1 with `rtcwake` to see if sleep itself works |
+| Closing the lid does nothing; the screen stays on | Ask whether the charger was in: Omarchy ignores the lid on external power by design (`HandleLidSwitchExternalPower=ignore`). If it happens on battery too, step 2 (lid handling and inhibitors), then step 1 with `rtcwake` to see if sleep itself works |
 | Suspend from the menu or `systemctl suspend` works, but the lid doesn't | Step 2: lid switch device and logind settings |
 | It sleeps, then wakes by itself | Step 3 (wake sources); a wake at a steady ~10 s means step 4 |
 | It won't wake, or wakes to a black screen | Step 5, with a short `rtcwake` test and the log from the boot before (`journalctl -b -1`) |
@@ -112,8 +112,17 @@ done | sort -n | tail
 cat /proc/acpi/wakeup
 ```
 
-Compare the `event_count` list before and after a bad cycle: the source that went up is the suspect. On
-Chromebooks the usual suspects are:
+Compare the `event_count` list before and after a bad cycle: the source that went up is the suspect. Turn on
+`pm_debug_messages` (step 1) first: the kernel then logs `PM: Triggering wakeup from IRQ N`, and
+`grep -E '^ *N:' /proc/interrupts` names the device. Messages logged while suspended all get the resume time
+stamp, so a wake that looks instant in the log may not be: compare with `cat /sys/power/suspend_stats/last_hw_sleep`
+or the EC console's own clock. On Chromebooks the usual suspects are:
+
+- **The touchpad (`elan_i2c`, `cyapa`).** It fires an interrupt while being suspended, so sleep ends about 2
+  seconds after the lid closes, then logind suspends again 30 seconds later, over and over. The wake IRQ belongs
+  to `ELAN0000:00`, even when nobody touched it. ChromeOS doesn't let the touchpad wake the system; the
+  `suspend-touchpad-wake` fix does the same (confirmed on screebo). Test first with
+  `echo disabled | sudo tee /sys/bus/i2c/drivers/elan_i2c/*/power/wakeup` (until reboot).
 
 - **The EC (`cros_ec_lpcs`, `GOOG0004`/`GOOG000C`).** The EC sends host events for the lid, the charger, USB-C
   and the keyboard. A stray event wakes the machine. Look for `cros_ec` lines in the log, and read
@@ -123,6 +132,10 @@ Chromebooks the usual suspects are:
 - **USB and xHCI.** Repeated `xhci_hcd` resets in the log while asleep point at a USB device or the Type-C
   stack.
 - **Charger plug events.** Test plugged in and on battery separately.
+- **The lid close itself.** On battery, logind suspends the moment the lid closes, while the EC is still sending
+  its lid and keyboard events. To tell "closing the lid" from "the lid being closed", plug in the charger (so
+  logind ignores the lid), close it, and only then run `sudo rtcwake -m freeze -s 60` from a script that waits
+  for `grep -q closed /proc/acpi/button/lid/*/state`. `sleep` in such a script counts only time awake.
 
 Try one change at a time and repeat the cycle. Disabling a wake source by writing its name to
 `/proc/acpi/wakeup` toggles it until reboot. Keep `LID0` (or the lid device) enabled.
@@ -159,6 +172,22 @@ fix: if it helps, find why that device misbehaves.
 
 Intel's [S0ixSelftestTool](https://github.com/intel/S0ixSelftestTool) automates much of this and is worth
 running once.
+
+**Measure the whole package during sleep.** `turbostat` (Arch package `turbostat`) can wrap the sleep and shows
+where the package spent it:
+
+```sh
+sudo turbostat --quiet --Summary --show Busy%,Totl%C0,Any%C0,GFX%C0,SAM%mc6,Pkg%pc2,Pkg%pc6,Pk%pc10,SYS%LPI,Die%c6,PkgWatt \
+  -- rtcwake -m freeze -s 30
+```
+
+If the cores are idle (`Busy%` near 0, `Die%c6` high) but `Totl%C0` stays high and the package never gets past
+`Pkg%pc2`, something outside the cores is awake: on Meteor Lake, look at the GPU's media engine (`SAM%mc6`,
+or `rc6_residency_ms` under `/sys/class/drm/card*/gt/gt1/` that stops rising). `package_cstate_show` in
+`pmc_core` gives the same Pkg%pc numbers since boot without turbostat.
+
+If `substate_requirements` shows nothing in the Status column, the PMC didn't latch anything because the package
+never got close to S0ix: look at package C-states first.
 
 Unloading a whole driver (for example `sudo modprobe -r cros_ec_typec`) and repeating the cycle is a quick way to
 find a culprit. Don't ship "unload the driver before sleep" as a fix without saying what it breaks: the power
@@ -205,10 +234,26 @@ Unconfirmed on Chromarchy boards unless a report says otherwise. Add the board a
   Sources: [chrultrabook forum: suspend across distros](https://forum.chrultrabook.com/t/chromebook-refuses-to-consistently-suspend-across-different-distros/7564),
   [chrultrabook forum: redrix on Fedora 43](https://forum.chrultrabook.com/t/redrix-hp-elite-dragonfly-chromebook-fedora-43-issues-findings-requests-for-guidance/8606),
   [LKML: cros_ec_lpcs breaking sleep](https://lkml.iu.edu/hypermail/linux/kernel/2603.0/05619.html).
-- **Meteor Lake (rex), including screebo:** no Linux suspend reports from Chromebooks found yet. On other
-  Meteor Lake laptops the known S0ix blockers are LTR values from some IP blocks, firmware debug settings, and
-  Secure Boot lockdown blocking `ltr_ignore`
+- **Meteor Lake (rex), screebo, confirmed (MrChromebox 2609.3, kernel 7.3.6, December 2026):** no S0ix at all,
+  awake or asleep; the package never gets past PC2. Cause: i915 fails to load the GPU's GSC firmware at every
+  boot (`Request submission for GSC load failed -ETIME`, then `Engine reset failed on 5:6 (other0)` and a GPU
+  hang), with the newest `mtl_gsc_1.bin` (102.1.15.1926). After that the media GT (GT1) never idles: `drpc` shows
+  `RC0`, `SAM%mc6` is 0, and during a 30 s sleep `Totl%C0` stays at 96% while the cores sit in C6.
+  Tried, no help: `i915.gsc_firmware_path=` (empty: i915 then logs "disabling GSC CS and media C6", so the media
+  GT stays awake anyway); ignoring every LTR with `ltr_ignore`; the `xe` driver (`xe.force_probe=7d45`): the media
+  GT is stuck in C0 there too, and Hyprland 0.57 aborts in its renderer. The CSME runs 18.0.10.2269. Likely
+  fixable only in firmware or by Intel: report to MrChromebox. Sleep still helps: asleep it drained about 2.3% per
+  hour against about 10% awake. Also seen: the touchpad wake (step 3), and one resume that hung 65 s waiting for
+  the RTS522A card reader (`rtsx_pci ... not ready 65535ms after resume; giving up`).
+  On other Meteor Lake laptops the known S0ix blockers are LTR values from some IP blocks, firmware debug settings,
+  and Secure Boot lockdown blocking `ltr_ignore`
   ([Meteor Lake power tuning write-up](https://blog.fsck.com/2026/03/30/linux-power-tuning-meteor-lake)).
+- **The S0ix counters:** `low_power_idle_system_residency_us` (LPIT) can hold a stale value that never moves
+  (screebo: 152333 s after 4 hours of uptime, and it reads the same before and after a sleep). Use
+  `/sys/power/suspend_stats/total_hw_sleep` and `last_hw_sleep`, which the kernel fills in per suspend from
+  `intel_pmc_core` or `amd_pmc`. `chromarchy check` does.
+- **cros_ec `console_log` blocks.** `cat /sys/kernel/debug/cros_ec/console_log` waits for new lines forever; use
+  `timeout 3 cat ...` in scripts.
 - **Desktop inhibitors:** a browser or portal holding an inhibitor lock stops sleep entirely. Check
   `systemd-inhibit --list` before anything else.
 - **Lid close set to suspend-then-hibernate:** on s2idle the delayed wake needs `rtc_cmos.use_acpi_alarm=1`.

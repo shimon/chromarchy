@@ -386,6 +386,39 @@ run_cli screebo-nosleep check --json --no-save
 jq -e '.results[] | select(.feature == "suspend" and .check == "lid-switch" and .status == "warn")' >/dev/null <<<"$OUT" &&
   pass "suspend: missing lid switch device warns" || fail "suspend: missing lid switch not reported"
 
+# --- suspend: sleeps, but never reaches S0ix (screebo: stale LPIT counter, total_hw_sleep 0) ----
+cp -a "$WORK/screebo" "$WORK/screebo-nos0ix"
+mkdir -p "$WORK/screebo-nos0ix-home" "$WORK/screebo-nos0ix/sys/module/intel_pmc_core"
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/success 4
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/total_hw_sleep 0
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/last_hw_sleep 0
+put "$WORK/screebo-nos0ix" /sys/devices/system/cpu/cpuidle/low_power_idle_system_residency_us 152328634988
+suspend_s0ix() { jq -r '[.results[] | select(.feature == "suspend" and .check == "s0ix")][0] | "\(.status) \(.message)"' <<<"$1"; }
+run_cli screebo-nos0ix check --json --no-save
+[[ $(suspend_s0ix "$OUT") == "fail Suspended 4 time(s), but the chip never reached S0ix"* ]] &&
+  pass "suspend: zero hardware sleep fails even with a stale LPIT counter" ||
+  fail "suspend: zero hardware sleep not caught" "$(suspend_s0ix "$OUT")"
+[[ $(jq -r .features.suspend <<<"$OUT") == fail ]] && pass "suspend: no S0ix makes the feature fail" ||
+  fail "suspend: feature status with no S0ix" "$(jq -r .features.suspend <<<"$OUT")"
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/total_hw_sleep 1712000000
+put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/last_hw_sleep 58000000
+run_cli screebo-nos0ix check --json --no-save
+[[ $(suspend_s0ix "$OUT") == "ok Reached S0ix while asleep (1712 s"* ]] && pass "suspend: hardware sleep counts as S0ix" ||
+  fail "suspend: hardware sleep not reported" "$(suspend_s0ix "$OUT")"
+
+# --- suspend: an ELAN touchpad that may wake the system --------------------------------
+put "$WORK/screebo-nos0ix" /sys/bus/i2c/drivers/elan_i2c/i2c-ELAN0000:00/power/wakeup enabled
+run_cli screebo-nos0ix check --json --no-save
+jq -e '.results[] | select(.feature == "suspend" and .check == "touchpad-wake" and .status == "warn")' >/dev/null <<<"$OUT" &&
+  pass "suspend: touchpad wake warns" || fail "suspend: touchpad wake not reported"
+run_cli screebo-nos0ix plan --json
+jq -e '.[] | select(.id == "suspend-touchpad-wake" and .state == "needed")' >/dev/null 2>&1 <<<"$OUT" &&
+  pass "suspend: plan offers suspend-touchpad-wake" || fail "suspend: plan lacks suspend-touchpad-wake" "$(head -c 300 <<<"$OUT")"
+put "$WORK/screebo-nos0ix" /sys/bus/i2c/drivers/elan_i2c/i2c-ELAN0000:00/power/wakeup disabled
+run_cli screebo-nos0ix check --json --no-save
+jq -e '[.results[] | select(.check == "touchpad-wake")] | length == 0' >/dev/null <<<"$OUT" &&
+  pass "suspend: touchpad without wake is quiet" || fail "suspend: touchpad without wake still warns"
+
 # figure-out, not interactive: saves answers and notes, prints the agent prompt, starts nothing.
 run_cli screebo-nosleep figure-out suspend
 notes=$(compgen -G "$WORK/screebo-nosleep-state/figure-out/suspend/notes-*.md" | head -1)

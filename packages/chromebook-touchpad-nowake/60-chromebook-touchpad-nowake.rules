@@ -1,0 +1,7 @@
+# chromebook-touchpad-nowake: Chromebook I2C touchpads can't wake the system.
+#
+# The ELAN touchpad (elan_i2c) fires an interrupt as it is suspended, which ends
+# suspend-to-idle within 2 seconds of closing the lid (seen on screebo: wake IRQ
+# is the touchpad's, every time). ChromeOS doesn't let the touchpad wake the system
+# from suspend either. The keyboard, the lid and the power button still wake it.
+ACTION=="add|bind", SUBSYSTEM=="i2c", DRIVER=="elan_i2c|cyapa", TEST=="power/wakeup", ATTR{power/wakeup}="disabled"
