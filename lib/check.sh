@@ -122,7 +122,9 @@ cmd_check() {
   done
   local ident json first=""
   ident=$(identify_json)
-  tools_warn "$(jq -r '.tags | join(" ")' <<<"$ident")" $( (( as_json )) && echo --no-prompt)
+  local -a tw=()
+  (( as_json )) && tw=(--no-prompt)
+  tools_warn "$(jq -r '.tags | join(" ")' <<<"$ident")" "${tw[@]}"
   json=$(run_checks "$ident")
   (( save )) && first=$(save_check <<<"$json")
   if (( as_json )); then

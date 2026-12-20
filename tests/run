@@ -370,7 +370,7 @@ if PATH="/usr/local/bin:/usr/bin:/bin" command -v vainfo >/dev/null; then
   skip "tools: missing vainfo warning" "this machine has vainfo installed"
 else
   NOVA=$WORK/stubs-novainfo
-  cp -r "$STUBS" "$NOVA" && rm -f "$NOVA/vainfo"
+  cp -R "$STUBS" "$NOVA" && rm -f "$NOVA/vainfo"
   STUBS_SAVED=$STUBS STUBS=$NOVA
   run_cli screebo check --json
   TLOG=$(cat "$WORK/screebo.log")
