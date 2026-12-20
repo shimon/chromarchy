@@ -1,0 +1,16 @@
+{
+  "id": "suspend-touchpad-wake",
+  "title": "Suspend: the touchpad no longer wakes the machine right after the lid closes",
+  "feature": "suspend",
+  "kind": "repair",
+  "status": "experimental",
+  "priority": 20,
+  "applies_to": {},
+  "package_dir": "packages/chromebook-touchpad-nowake",
+  "packages": ["chromebook-touchpad-nowake"],
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": ["screebo"],
+  "description": "The ELAN I2C touchpad fires an interrupt while the system suspends, so suspend-to-idle ends about 2 seconds after closing the lid, and logind suspends again 30 seconds later, over and over. A udev rule turns off wakeup for touchpads on the elan_i2c and cyapa drivers, as ChromeOS does. The keyboard, the lid and the power button still wake the machine; tapping the touchpad no longer does.",
+  "credits": []
+}
