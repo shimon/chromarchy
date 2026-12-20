@@ -465,6 +465,8 @@ rm -rf "$CO/.git/hooks"
 git -C "$CO" add -A >/dev/null 2>&1
 git -C "$CO" -c user.name=t -c user.email=t@example.invalid commit -qm "test base" --allow-empty >/dev/null 2>&1
 git -C "$CO" branch --unset-upstream >/dev/null 2>&1
+# Start on a plain branch: contribute reuses a chromarchy/* branch, and CI may check one out.
+git -C "$CO" checkout -q -B test-base >/dev/null 2>&1
 git -C "$CO" update-ref refs/remotes/origin/main HEAD
 CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute
 grep -q "has no changes" <<<"$OUT" && pass "contribute: a clean checkout has nothing to send" ||
