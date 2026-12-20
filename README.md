@@ -46,6 +46,8 @@ Each stage is also a subcommand:
 | `chromarchy verify` | Check again and compare each feature with the baseline | No |
 | `chromarchy report` | Write your report from the baseline and the latest check, then open a pull request (with `gh`) or give you a link | No |
 | `chromarchy keys [show\|default\|test\|on\|off\|remove]` | The keyboard map: what each top-row key does, which keys set screen and keyboard brightness, a live key test, the default map (Fullscreen, Overview, Screenshot, F-keys and console switching on the top row) and opt-in tweaks (launcher as Ctrl, Left Ctrl and Right Alt as Super, Right Ctrl as push-to-talk) | Your Hyprland config, and with your yes keyd and its config in /etc/keyd |
+| `chromarchy figure-out <feature>` | For something still wrong, such as `suspend`: asks what you see (closing the lid does nothing, it wakes by itself...), gathers the facts it can read, and starts your Omarchy default coding agent on that feature's playbook in [playbooks/](playbooks/) | No; the agent asks before it changes anything |
+| `chromarchy contribute` | Send your fixes back: shows every change in the checkout, adds your report, and opens one pull request with `gh` (or prints the steps to do it by hand). `figure-out` offers it once a feature works | Only its own checkout, after you agree |
 | `chromarchy context` | Machine facts, check results and kernel log lines for a coding agent | No |
 | `chromarchy update` | Pull the latest fixes and board data | Only its own checkout |
 
