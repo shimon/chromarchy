@@ -433,6 +433,8 @@ grep -q 'playbooks/suspend.md' <<<"$OUT" && grep -q "$notes" <<<"$OUT" &&
   pass "figure-out: prints a prompt naming the playbook and the notes" || fail "figure-out: prompt incomplete" "$OUT"
 grep -q 'journal.md' <<<"$OUT" && pass "figure-out: the prompt asks the agent to keep the journal" ||
   fail "figure-out: no journal in the prompt"
+grep -q 'chromarchy save suspend' <<<"$OUT" && pass "figure-out: the prompt has the agent save work for the feature" ||
+  fail "figure-out: no chromarchy save in the prompt"
 
 # A second run on the same feature picks up the open session.
 printf '## Next step\n\nTry rtcwake with cros_ec_typec unloaded\n' >>"$WORK/screebo-nosleep-state/figure-out/suspend/journal.md"
@@ -458,35 +460,94 @@ run_cli screebo-nosleep check --json --no-save
 [[ $(suspend_cycle "$OUT") == "fail You said: Nothing happens"* ]] && pass "suspend: owner's answer fails the check" ||
   fail "suspend: owner's answer ignored" "$(suspend_cycle "$OUT")"
 
-# --- contribute: a copy of this checkout, so the real one is never touched ------------------
+# --- save and contribute: a copy of this checkout, so the real one is never touched --------
 CO=$WORK/checkout
 cp -a "$ROOT" "$CO"
 rm -rf "$CO/.git/hooks"
-git -C "$CO" add -A >/dev/null 2>&1
-git -C "$CO" -c user.name=t -c user.email=t@example.invalid commit -qm "test base" --allow-empty >/dev/null 2>&1
-git -C "$CO" branch --unset-upstream >/dev/null 2>&1
-# Start on a plain branch: contribute reuses a chromarchy/* branch, and CI may check one out.
-git -C "$CO" checkout -q -B test-base >/dev/null 2>&1
-git -C "$CO" update-ref refs/remotes/origin/main HEAD
-CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute
-grep -q "has no changes" <<<"$OUT" && pass "contribute: a clean checkout has nothing to send" ||
+gco() { git -C "$CO" -c user.name=t -c user.email=t@example.invalid "$@"; }
+gco add -A >/dev/null 2>&1
+gco commit -qm "test base" --allow-empty >/dev/null 2>&1
+gco checkout -q -B main >/dev/null 2>&1
+gco remote remove origin >/dev/null 2>&1
+git init -q --bare "$WORK/origin.git"
+gco remote add origin "$WORK/origin.git"
+gco push -q origin main:main >/dev/null 2>&1
+gco fetch -q origin
+gco branch -q --unset-upstream >/dev/null 2>&1
+cli_co() { CLI=$CO/bin/chromarchy run_cli screebo-nosleep "$@"; }
+co_has() { grep -q "^$2" <<<"$(git -C "$CO" ls-tree -r --name-only "$1")"; }
+
+cli_co contribute
+grep -q "Nothing saved yet" <<<"$OUT" && pass "contribute: a clean checkout has nothing to send" ||
   fail "contribute: clean checkout not recognised (rc $RC)" "$OUT$(tail -3 "$WORK/screebo-nosleep.log")"
-mkdir -p "$CO/fixes/suspend-test"
+
+mkdir -p "$CO/fixes/suspend-test" "$CO/fixes/camera-test"
 printf '{"id": "suspend-test"}\n' >"$CO/fixes/suspend-test/fix.json"
-CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute suspend
-grep -q "Not sent" <<<"$OUT" && [[ -z $(git -C "$CO" log --oneline origin/main..HEAD) ]] &&
-  pass "contribute: sends nothing without a yes" || fail "contribute: acted without a yes" "$OUT"
-CHROMARCHY_ASSUME=yes CLI=$CO/bin/chromarchy run_cli screebo-nosleep contribute suspend
-br=$(git -C "$CO" branch --show-current)
-if [[ $br == chromarchy/screebo-suspend-* ]] && grep -q "fixes/suspend-test/fix.json" <<<"$(git -C "$CO" show --stat HEAD)"; then
-  pass "contribute: commits the fix on a new branch"
+cli_co save suspend "suspend: test fix"
+printf '{"id": "camera-test"}\n' >"$CO/fixes/camera-test/fix.json"
+cli_co save camera
+if [[ $(git -C "$CO" branch --show-current) == my-fixes ]] &&
+   [[ $(git -C "$CO" log --format='%(trailers:key=Chromarchy-Feature,valueonly)' origin/main..HEAD | sed '/^$/d' | paste -sd, -) == camera,suspend ]]; then
+  pass "save: commits on my-fixes, labelled by feature"
 else
-  fail "contribute: no commit on a chromarchy/ branch ($br)" "$OUT"
+  fail "save: wrong branch or labels" "$(git -C "$CO" log --format='%s | %(trailers)' origin/main..HEAD)"
 fi
-grep -q "reports/screebo/" <<<"$(git -C "$CO" show --stat HEAD)" && pass "contribute: the report goes in the same commit" ||
-  fail "contribute: report missing from the commit" "$(git -C "$CO" show --stat HEAD)"
+[[ $(git -C "$CO" log -1 --format=%s) == "camera: fix camera-test" ]] && pass "save: default message names the fix" ||
+  fail "save: default message" "$(git -C "$CO" log -1 --format=%s)"
+[[ $(git -C "$CO" rev-parse main) == $(git -C "$CO" rev-parse origin/main) ]] && pass "save: main stays as released" ||
+  fail "save: moved main"
+
+cli_co contribute
+grep -q "^  suspend " <<<"$OUT" && grep -q "^  camera " <<<"$OUT" && pass "contribute: lists saved fixes by feature" ||
+  fail "contribute: no list by feature" "$OUT"
+
+cli_co contribute camera
+grep -q "Not sent" <<<"$OUT" && ! git -C "$CO" rev-parse -q --verify chromarchy/screebo-camera >/dev/null &&
+  pass "contribute: sends nothing without a yes" || fail "contribute: acted without a yes" "$OUT"
+CHROMARCHY_ASSUME=yes cli_co contribute camera
+if co_has chromarchy/screebo-camera fixes/camera-test/ && ! co_has chromarchy/screebo-camera fixes/suspend-test/; then
+  pass "contribute <feature>: the branch has that feature's fix and no other"
+else
+  fail "contribute <feature>: wrong branch contents" "$OUT"
+fi
+[[ $(git -C "$CO" branch --show-current) == my-fixes ]] && co_has HEAD fixes/suspend-test/ &&
+  pass "contribute <feature>: the checkout stays on my-fixes with every fix" || fail "contribute: moved the checkout"
 grep -q "gh auth login" <<<"$OUT" && pass "contribute: without gh, prints how to send it" ||
   fail "contribute: no manual steps without gh" "$OUT"
+[[ $(jq -r '.camera.branch' "$WORK/screebo-nosleep-state/contributions.json" 2>/dev/null) == chromarchy/screebo-camera ]] &&
+  pass "contribute: records what was sent" || fail "contribute: nothing recorded"
+
+# A commit that builds on another feature's can't go alone.
+printf '{"id": "suspend-test", "note": "camera needs this"}\n' >"$CO/fixes/suspend-test/fix.json"
+cli_co save camera "camera: depends on suspend"
+CHROMARCHY_ASSUME=yes cli_co contribute camera
+grep -q "doesn't apply on its own" "$WORK/screebo-nosleep.log" && grep -q "contribute --all" <<<"$OUT" &&
+  pass "contribute <feature>: a commit that needs another feature's points to --all" ||
+  fail "contribute: dependent commit not caught (rc $RC)" "$OUT$(cat "$WORK/screebo-nosleep.log")"
+[[ -z $(git -C "$CO" worktree list | sed 1d) ]] && pass "contribute: leaves no worktree behind" ||
+  fail "contribute: worktree left" "$(git -C "$CO" worktree list)"
+gco reset -q --hard HEAD~1
+
+CHROMARCHY_ASSUME=yes cli_co contribute --all
+# camera was only prepared (no gh), never opened as a pull request, so --all takes it too.
+if co_has chromarchy/screebo-all fixes/suspend-test/ && co_has chromarchy/screebo-all fixes/camera-test/ &&
+   (( $(git -C "$CO" ls-tree --name-only chromarchy/screebo-all reports/screebo/ | wc -l) >
+      $(git -C "$CO" ls-tree --name-only origin/main reports/screebo/ | wc -l) )); then
+  pass "contribute --all: every feature not opened on its own, with a new report"
+else
+  fail "contribute --all: wrong contents" "$OUT$(git -C "$CO" ls-tree -r --name-only chromarchy/screebo-all | grep -E 'fixes/.*-test|reports/screebo')"
+fi
+
+# Upstream merges the camera fix; update drops it from my-fixes and keeps suspend.
+gco push -q origin chromarchy/screebo-camera:main >/dev/null 2>&1
+printf 'dirty\n' >"$CO/unsaved.txt"
+cli_co update
+if git -C "$CO" merge-base --is-ancestor origin/main HEAD &&
+   [[ $(git -C "$CO" log --format=%s origin/main..HEAD) == "suspend: test fix" ]] && [[ -f $CO/unsaved.txt ]]; then
+  pass "update: rebuilds my-fixes on upstream, dropping what was merged and keeping unsaved files"
+else
+  fail "update: wrong result (rc $RC)" "$OUT$(git -C "$CO" log --oneline origin/main..HEAD)$(cat "$WORK/screebo-nosleep.log")"
+fi
 
 # check never needs root and never writes outside its state dir.
 before=$(find "$WORK/screebo" -newer "$WORK/screebo-state/baseline.json" 2>/dev/null | wc -l)
