@@ -47,10 +47,11 @@ Each stage is also a subcommand:
 | `chromarchy report` | Write your report from the baseline and the latest check, then open a pull request (with `gh`) or give you a link | No |
 | `chromarchy keys [show\|default\|test\|on\|off\|remove]` | The keyboard map: what each top-row key does, which keys set screen and keyboard brightness, a live key test, the default map (Fullscreen, Overview, Screenshot, F-keys and console switching on the top row) and opt-in tweaks (launcher as Ctrl, Left Ctrl and Right Alt as Super, Right Ctrl as push-to-talk) | Your Hyprland config, and with your yes keyd and its config in /etc/keyd |
 | `chromarchy figure-out <feature>` | For something still wrong, such as `suspend`: asks what you see (closing the lid does nothing, it wakes by itself...), gathers the facts it can read, and starts your Omarchy default coding agent on that feature's playbook in [playbooks/](playbooks/) | No; the agent asks before it changes anything |
-| `chromarchy contribute` | Send your fixes back: shows every change in the checkout, adds your report, and opens one pull request with `gh` (or prints the steps to do it by hand). `figure-out` offers it once a feature works | Only its own checkout, after you agree |
+| `chromarchy save <feature> [message]` | Save what changed in the checkout as a local commit for one feature, on the `my-fixes` branch. `figure-out` and your agent do this as they go | Only its own checkout |
+| `chromarchy contribute [feature \| --all]` | Send your fixes back. With a feature, opens a pull request with just that feature's commits (run it again to update it); with `--all`, everything not sent yet plus your report; alone, lists what is saved and sent. Shows the diff first, uses `gh` or prints the steps by hand. `figure-out` offers it once a feature works | Only its own checkout, after you agree |
 | `chromarchy tools` | List the recommended tools from other packages that some checks use (`vainfo`, `alsaucm`...), why each is needed, and offer to install the missing ones (default No). `check` only warns when any are missing; it never installs | Only after you answer yes (`sudo pacman -S --needed ...`) |
 | `chromarchy context` | Machine facts, check results and kernel log lines for a coding agent | No |
-| `chromarchy update` | Pull the latest fixes and board data | Only its own checkout |
+| `chromarchy update` | Pull the latest fixes and board data; your saved fixes stay on top, and ones merged upstream drop out | Only its own checkout |
 
 Fixes live in `fixes/<id>/` and anything that installs files is a pacman package in `packages/`, built locally with
 `makepkg` so you can read every recipe. Third-party files are fetched at pinned commits; see [NOTICE.md](NOTICE.md).

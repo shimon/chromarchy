@@ -174,14 +174,16 @@ When `chromarchy fix` finishes with features still failing, the deterministic pa
 1. Run `chromarchy` (check, plan, fix) and stop if nothing fails.
 2. For each remaining failure, core features first: read the playbook, investigate, and try changes only in reversible ways (drop-in configs, packages, backups).
 3. When something works, turn it into a fix module (`fix.json`, `check`, `apply`, `revert`, a package if files are installed), then prove it: revert, confirm the probe fails, apply, confirm it passes.
-4. Write the report, with the new fix listed under "extra hacking" until it is merged.
-5. Open one pull request with the fix and the report, after showing the user the diff.
+4. Save each working step for its feature (`chromarchy save <feature>`), a local commit on `my-fixes`.
+5. Send one feature's commits as a pull request (`chromarchy contribute <feature>`), or everything with the report once the machine works well (`chromarchy contribute --all`), after showing the user the diff.
 
 **Hard rules for agents:** never flash firmware, write the EC or change write protection; never use AVS on a max98357a amp (it can burn the speakers), and treat any speaker-amp change as needing the user's explicit yes; never push or open a PR without the user seeing it.
 
 ### Contributing a fix back
 
-The PR is small and reviewable: one `fixes/<id>/` directory, maybe one `packages/<pkg>/`, and the report that proves it on real hardware. CI runs ShellCheck, schema validation and `makepkg` in an Arch container, as omarchy-redrix's CI does. A maintainer reviews anything that touches the system; a fix that applies to a whole platform needs reports from two boards before `kind: repair` turns it on by default.
+Fixes are per feature, and a machine may need several (camera, audio, a few rounds of suspend that touch other features). So each `figure-out` session saves its work as commits on one local branch, `my-fixes`, labelled with a `Chromarchy-Feature:` trailer. One branch keeps every fix active while the next feature is worked on. `chromarchy contribute <feature>` copies that feature's commits onto upstream main in a temporary worktree, on `chromarchy/<board>-<feature>`, and opens or updates its PR with the feature's check results; a commit that builds on another feature's can't be split out, so it suggests `--all`, which sends everything not sent yet with the full report. `chromarchy update` rebuilds `my-fixes` on upstream main, dropping commits whose PR merged (asked through `gh`) or that upstream already has. What was sent is recorded in `contributions.json` in the state directory.
+
+The PR is small and reviewable: one `fixes/<id>/` directory, maybe one `packages/<pkg>/`, and the check results (or the report) that prove it on real hardware. CI runs ShellCheck, schema validation and `makepkg` in an Arch container, as omarchy-redrix's CI does. A maintainer reviews anything that touches the system; a fix that applies to a whole platform needs reports from two boards before `kind: repair` turns it on by default.
 
 ## Reports
 

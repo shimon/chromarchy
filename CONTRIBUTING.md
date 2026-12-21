@@ -50,8 +50,11 @@ This repository is written to be worked on by coding agents (Claude Code, Codex,
 > fixes and my report.
 
 The agent follows [AGENTS.md](AGENTS.md): it checks the machine, investigates each failure with the playbooks,
-keeps every change reversible, packages what works as a fix, and opens one pull request with the fix and your report
-once you have reviewed it. Fix pull requests are always reviewed by a maintainer before merging.
+keeps every change reversible, packages what works as a fix and saves it per feature. To work on one thing at a time,
+run `chromarchy figure-out camera` (or `suspend`, `speakers`...): each feature gets its own session and its own
+saved commits. Send a feature as soon as it works with `chromarchy contribute camera`, or wait until the whole
+machine works well and send everything with your report: `chromarchy contribute --all`. You see the diff before
+anything is sent. Fix pull requests are always reviewed by a maintainer before merging.
 
 Fixes that are not specific to Omarchy are often better sent upstream too (for example audio profiles to
 [alsa-ucm-conf-cros](https://github.com/WeirdTreeThing/alsa-ucm-conf-cros)), so every distro benefits.

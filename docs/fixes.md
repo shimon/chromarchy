@@ -65,7 +65,8 @@ which give `have`, `readf` (reads through `CHROMARCHY_SYSROOT`), `say`, `as_root
 - Never flash firmware, write the EC, change write protection or touch the bootloader. Never enable the AVS audio
   driver on a machine with a MAX98357A amplifier.
 - Prove the fix before sending it: `chromarchy revert <id>`, the probe in `chromarchy check` fails;
-  `chromarchy fix <id>`, it passes. Put a report for the board in the same pull request.
+  `chromarchy fix <id>`, it passes. A pull request for one feature (`chromarchy contribute <feature>`) carries that
+  feature's check results; a full report comes with `chromarchy contribute --all` or on its own.
 - If no probe in `lib/checks/` shows the problem, add one: the report can only say "fixed by Chromarchy" for what
   `check` can see.
   If the probe runs a command from a package Omarchy may not have, guard it with `have`, report `unknown` when it

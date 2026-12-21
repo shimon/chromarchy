@@ -251,11 +251,17 @@ Keep the journal, $journal, up to date as you go, not only at the end: after eac
 add a line under the right heading, and keep "Next step" current. The session can end at any time (a sleep test
 that doesn't come back, a closed terminal), and the next figure-out session starts from the journal.
 
+Save your work as you go with: chromarchy save $f "<one line: what this commit does>". It commits what changed
+in this checkout on the local branch my-fixes, labelled "$f", so this feature's work can be sent on its own later.
+Save after each step that works (a new or changed fix module, a playbook update), not half-done experiments. Commit
+only with chromarchy save, and push nothing. If you change files for another feature, save those with that
+feature's name.
+
 When it works: turn the change into a fix module under fixes/ (AGENTS.md step 4), prove it (chromarchy revert <id>,
-check fails; chromarchy fix <id>, check passes) and add what you learned to the playbook. Commit nothing and push
-nothing. Then tell the owner it's fixed and that the next step is to share it: when they exit you, chromarchy asks
-whether it works and runs "chromarchy contribute", which shows them the diff, adds their report and opens the
-pull request. If they'd rather stay here, they can run chromarchy contribute themselves.
+check fails; chromarchy fix <id>, check passes), add what you learned to the playbook, and save. Then tell the owner
+it's fixed and how to share it: when they exit you, chromarchy asks whether it works and offers
+"chromarchy contribute $f", which shows them the diff and opens a pull request with just this feature's commits.
+They can also keep going with other features first and send everything at once with "chromarchy contribute --all".
 EOF
 }
 
@@ -375,6 +381,8 @@ cmd_figure_out() {
     say "(read-only, no sudo) and hands both to your coding agent."
   }
 
+  figure_save_leftovers "$feature"
+
   local ident json
   ident=$(identify_json)
   json=$(run_checks "$ident")
@@ -460,7 +468,33 @@ cmd_figure_out() {
     return 0
   fi
   say "Later: run this again to pick up here, or start your agent in $CHROMARCHY_HOME with the instructions above."
-  say "Once it works: chromarchy contribute"
+  say "Once it works: chromarchy contribute $feature"
+}
+
+# Changes in the checkout not saved yet, from an earlier session: save them for
+# the feature they belong to before this one starts, so features stay apart.
+figure_save_leftovers() { # feature about to be worked on
+  have git && git -C "$CHROMARCHY_HOME" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  [[ -n $(contrib_dirty) ]] || return 0
+  if ! tty_ok; then
+    say "Note: the chromarchy checkout has unsaved changes. Save them first with: chromarchy save <feature>"
+    return 0
+  fi
+  local last d guess
+  last=$(for d in "$STATE_DIR"/figure-out/*/session.json; do
+    [[ -f $d ]] && jq -r '"\(.updated // .started) \(.feature)"' "$d"; done | sort | tail -n 1 | cut -d' ' -f2)
+  guess=${last:-$1}
+  say "The chromarchy checkout has changes that aren't saved yet:"
+  contrib_dirty | sed 's/^/  /'
+  local f
+  f=$(ask_text "Which feature are they for? [$guess]")
+  f=${f:-$guess}
+  [[ $f == sleep ]] && f=suspend
+  if [[ " ${FEATURE_ORDER[*]} other " == *" $f "* ]]; then
+    contrib_save "$f"
+  else
+    say "Unknown feature '$f'; leaving them unsaved. Save them later with: chromarchy save <feature>"
+  fi
 }
 
 # After the agent: check again, ask whether it is fixed, and lead a fixed
@@ -476,7 +510,20 @@ figure_wrap_up() { # feature check-json-from-before
   say ""
   local def=n
   [[ $(jq -r --arg f "$f" '.features[$f] // ""' <<<"$after") == ok ]] && def=y
-  if ! ask_yn "Is ${label,,} working well now?" "$def"; then
+  local works=0
+  ask_yn "Is ${label,,} working well now?" "$def" && works=1
+  if have git && git -C "$CHROMARCHY_HOME" rev-parse --git-dir >/dev/null 2>&1 && [[ -n $(contrib_dirty) ]]; then
+    say ""
+    say "Changes from this session that aren't saved yet:"
+    contrib_dirty | sed 's/^/  /'
+    if ask_yn "Save them for $f?" y; then
+      local msg
+      msg=$(ask_text "One line on what they do (Enter for a default):")
+      (( works )) || [[ -n $msg ]] || msg="$f: work in progress"
+      contrib_save "$f" "$msg"
+    fi
+  fi
+  if (( ! works )); then
     say "The session stays open. Run chromarchy figure-out $f again to pick up where you left off."
     return 0
   fi
@@ -488,21 +535,20 @@ figure_wrap_up() { # feature check-json-from-before
       "$af" >"$af.tmp" && mv "$af.tmp" "$af"
   fi
   head1 "Fixed: please share it"
-  if contrib_has_changes; then
-    say "Your fix is in $CHROMARCHY_HOME. Sending it back means the next owner of this board gets it from"
-    say "plain 'chromarchy fix'. chromarchy contribute shows you every change first, adds your report and"
-    say "opens one pull request."
-    if ask_yn "Run chromarchy contribute now?" y; then
+  local n=0
+  have git && n=$(contrib_commits | awk -F'\t' -v f="$f" '$2 == f' | wc -l)
+  if (( n > 0 )); then
+    say "You have $n saved commit(s) for ${label,,}. Sending them back means the next owner of this board"
+    say "gets the fix from plain 'chromarchy fix'. You can send this feature now on its own, or keep going"
+    say "with other features and send everything at once later (chromarchy contribute --all)."
+    if ask_yn "Send ${label,,} now (chromarchy contribute $f)?" y; then
       cmd_contribute "$f"
     else
-      say "Any time: chromarchy contribute $f"
+      say "Any time: chromarchy contribute $f, or chromarchy contribute to see everything saved."
     fi
   else
-    say "Nothing changed in the chromarchy checkout, so there's no fix module to send yet. If the fix was"
-    say "made directly on the system, ask your agent to turn it into one (AGENTS.md step 4), then run:"
-    say "  chromarchy contribute $f"
-    if ask_yn "Send this machine's report now? It still helps the next owner." y; then
-      (cmd_report) || true
-    fi
+    say "Nothing is saved for $f in the chromarchy checkout, so there's no fix module to send yet. If the"
+    say "fix was made directly on the system, ask your agent to turn it into one (AGENTS.md step 4) and"
+    say "save it (chromarchy save $f), then run: chromarchy contribute $f"
   fi
 }

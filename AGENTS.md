@@ -26,11 +26,14 @@ owner contribute the fixes and a report back to this repository.
 4. **Turn each working fix into a fix module** under `fixes/<id>/` (or a package under `packages/<pkg>/`), as
    described in [docs/fixes.md](docs/fixes.md). New fixes start as `"status": "experimental"`. Then prove it:
    `chromarchy revert <id>`, confirm `chromarchy check` fails, `chromarchy fix <id>`, confirm it passes.
-5. **Write the report** with `chromarchy report`, which builds it from the baseline and the final state. List
-   fixes that are not merged yet in the feature's notes.
-6. **Open one pull request** with the fixes and the report, only after the owner has seen the diff and agreed.
-   `chromarchy contribute` does this for the owner: it shows the diff, adds the report and opens the pull request.
-   When the owner is done with you, point them to it.
+   Save each working step with `chromarchy save <feature> "<what it does>"`: a local commit on the `my-fixes`
+   branch, labelled with the feature, so each feature's work can be sent on its own. Commit only this way, keep
+   one feature per save, and never push.
+5. **Send fixes per feature, or all at once.** `chromarchy contribute <feature>` sends one feature's saved commits
+   as their own pull request, after the owner has seen the diff and agreed; sending again updates it. Once the
+   whole machine works well, `chromarchy contribute --all` sends everything not sent yet with the owner's report
+   (built by `chromarchy report` from the baseline and the final state). Point the owner to these when they are
+   done with you; `chromarchy contribute` alone lists what is saved and what was sent.
 
 ## Hard rules
 
