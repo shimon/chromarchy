@@ -1,9 +1,8 @@
 # shellcheck shell=bash
 # Recommended tools: commands from other packages that some checks use. When
 # one is missing, its checks are skipped (they show [ ?? ]), so chromarchy
-# warns before a check, says which packages bring them and why, and offers to
-# install them. Installing is the only step here that changes the system, and
-# it runs only after the owner says yes at the terminal.
+# warns before a check. Only "chromarchy tools" offers to install them, and
+# only after an explicit yes at the terminal (the default is no).
 
 # One line per tool: commands|package|why|tag
 #   commands  space-separated; any one of them is enough
@@ -53,12 +52,11 @@ tools_details() {
   printf '\nInstall them with:\n  %s\n' "$(tools_install_cmd "$(tools_packages <<<"$missing")")" >&2
 }
 
-# tools_warn [TAGS] [--no-prompt]: warn about missing recommended tools and,
-# at a terminal, offer details and the install. Output goes to stderr so
-# --json stays clean. Never fails the caller.
+# tools_warn [TAGS]: warn about missing recommended tools. Warning only: it never
+# asks or installs, so a check always describes the machine as it was found.
+# Output goes to stderr so --json stays clean. Never fails the caller.
 tools_warn() {
-  local tags=${1:-} prompt=1 missing pkgs n
-  [[ ${2:-} == --no-prompt ]] && prompt=0
+  local tags=${1:-} missing pkgs n
   (( TOOLS_CHECKED )) && return 0
   TOOLS_CHECKED=1
   [[ -n ${CHROMARCHY_NO_TOOLS_WARNING:-} ]] && return 0
@@ -68,34 +66,26 @@ tools_warn() {
   n=$(wc -w <<<"$pkgs")
   printf '%s[WARN]%s Some recommended tools are missing (%s), so some checks will be skipped.\n' \
     "$C_Y" "$C_N" "$(cut -d'|' -f1 <<<"$missing" | sed 's/ / or /g' | paste -sd, | sed 's/,/, /g')" >&2
-  if (( ! prompt )) || ! tty_ok; then
-    printf '       Run "chromarchy tools" to see why they matter and install them (%s package%s).\n' \
-      "$n" "$( (( n == 1 )) || echo s)" >&2
-    return 0
-  fi
-  ask_yn "See which packages they come from and why they are needed?" y || {
-    printf '       Later: chromarchy tools\n' >&2
-    return 0
-  }
-  tools_offer_install "$missing"
+  printf '       Run "chromarchy tools" to see why they matter and install them (%s package%s).\n' \
+    "$n" "$( (( n == 1 )) || echo s)" >&2
   return 0
 }
 
-# tools_offer_install MISSING: show details, then ask to run the install command now.
+# tools_offer_install MISSING: show details, then ask (default No) to run the install command.
 tools_offer_install() {
   local missing=$1 pkgs
   pkgs=$(tools_packages <<<"$missing")
   tools_details "$missing"
   printf '\n' >&2
-  if ask_yn "Run this now?" y; then
+  if ask_yn "Run this now?" n; then
     # shellcheck disable=SC2086 # one word per package
     if have pacman && as_root pacman -S --needed $pkgs; then
-      say "Installed. The checks that needed them will run now." >&2
+      say "Installed. Run chromarchy check again to use them." >&2
     else
       err "install did not finish; the checks that need these tools will be skipped"
     fi
   else
-    say "Nothing installed. The checks that need these tools will be skipped." >&2
+    say "Nothing installed." >&2
   fi
 }
 

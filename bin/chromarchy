@@ -135,9 +135,7 @@ main() {
     "" | check | verify | tools | update) ;;
     *)
       if [[ ! -d $STATE_DIR ]]; then
-        local -a tw=()
-        [[ " $* " == *" --json "* || $cmd == context ]] && tw=(--no-prompt)
-        tools_warn "$(jq -r '.tags | join(" ")' <<<"$(identify_json)")" "${tw[@]}"
+        tools_warn "$(jq -r '.tags | join(" ")' <<<"$(identify_json)")"
       fi
       ;;
   esac
