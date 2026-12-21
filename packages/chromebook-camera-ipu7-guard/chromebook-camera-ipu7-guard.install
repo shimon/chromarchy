@@ -1,0 +1,26 @@
+# shellcheck shell=bash
+# pacman install script for chromebook-camera-ipu7-guard
+#
+# WirePlumber is deliberately not restarted here: on screebo (Meteor Lake SOF) a WirePlumber restart once
+# crashed the audio DSP's IPC interrupt thread (NULL dereference in mtl_ipc_send_msg), leaving internal audio
+# dead and the next WirePlumber hung until reboot. The new WirePlumber config takes effect at the next login.
+
+_relay=v4l2-relayd@ipu7.service
+
+post_install() {
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  # A restart re-checks the new condition: on an IPU6 the relay stops and stays off.
+  systemctl try-restart "$_relay" >/dev/null 2>&1 || true
+  echo ":: chromebook-camera-ipu7-guard: the IPU7 camera relay is off on this IPU6 machine."
+  echo ":: Log out and back in (or reboot) so apps see the libcamera camera."
+}
+
+post_upgrade() {
+  post_install
+}
+
+post_remove() {
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  # Not started here: v4l2-relayd@ipu7's ExecStartPost restarts WirePlumber (see above). It starts again at boot.
+  echo ":: chromebook-camera-ipu7-guard removed: reboot to bring back Omarchy's IPU7 camera relay and settings."
+}

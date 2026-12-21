@@ -1,0 +1,24 @@
+{
+  "id": "camera-ipu7-stack-guard",
+  "title": "Camera: libcamera instead of Omarchy's IPU7 camera relay on IPU6 machines",
+  "feature": "camera",
+  "kind": "repair",
+  "status": "experimental",
+  "priority": 50,
+  "applies_to": {
+    "tags": [
+      "mipi_camera"
+    ]
+  },
+  "package_dir": "packages/chromebook-camera-ipu7-guard",
+  "packages": [
+    "chromebook-camera-ipu7-guard"
+  ],
+  "needs_reboot": true,
+  "risk": "low",
+  "verified_on": [
+    "screebo"
+  ],
+  "description": "Omarchy installs its Intel IPU7 camera stack (intel-ipu7-camera) on any machine with an OVTI08F4 sensor, including Meteor Lake Chromebooks whose camera sits behind an IPU6. That stack turns off WirePlumber's libcamera monitor, blacklists the ov08x40 sensor driver and runs a relay that offers apps a 'Hardware ISP Camera' that never streams. This package overrides those three files by name so libcamera's camera is the one apps see, and leaves Omarchy's packages installed. Needs camera-libcamera.",
+  "credits": []
+}

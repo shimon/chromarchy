@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Needed when Omarchy's IPU7 camera stack is installed on a machine whose camera is behind an IPU6. Read-only.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+
+if ! have pacman || ! pacman -Q intel-ipu7-camera >/dev/null 2>&1; then
+  echo "Omarchy's IPU7 camera stack is not installed"
+  exit 2
+fi
+if [[ ! -d $CHROMARCHY_SYSROOT/sys/bus/pci/drivers/intel-ipu6 ]]; then
+  echo "No IPU6 driver here: the IPU7 camera stack is the right one"
+  exit 2
+fi
+if pkg_all_current "$(fix_json .package_dir)" chromebook-camera-ipu7-guard; then
+  echo "chromebook-camera-ipu7-guard is installed"
+  exit 0
+fi
+echo "Omarchy's IPU7 camera stack turns off libcamera on this IPU6 machine, so apps get a camera that never streams"
+exit 1

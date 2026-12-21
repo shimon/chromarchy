@@ -1,0 +1,27 @@
+{
+  "id": "gpu-gsc-firmware-mtl",
+  "title": "Suspend: Meteor Lake GPU firmware that loads, so sleep reaches S0ix",
+  "feature": "suspend",
+  "kind": "repair",
+  "status": "experimental",
+  "priority": 20,
+  "applies_to": {
+    "platform": [
+      "mtl"
+    ]
+  },
+  "package_dir": "packages/chromebook-gsc-firmware-mtl",
+  "packages": [
+    "chromebook-gsc-firmware-mtl"
+  ],
+  "needs_reboot": true,
+  "risk": "low",
+  "verified_on": [
+    "screebo"
+  ],
+  "description": "linux-firmware's GSC firmware for the Meteor Lake GPU (i915/mtl_gsc_1.bin, release 102.1.15.1926) times out at every boot on these Chromebooks and hangs the GPU's media engine, which then never idles: the chip never gets past package C-state PC2, suspend never reaches S0ix, and the battery drains about 2.4% an hour asleep. This installs ChromeOS's build of the same firmware (102.1.15.2024) under /usr/lib/firmware/updates/, which the kernel prefers over linux-firmware's file, and the boot images are rebuilt. Takes effect after a reboot. Found by MrChromebox (MrChromebox/firmware#1017).",
+  "credits": [
+    "MrChromebox (diagnosis and the ChromeOS firmware file, MrChromebox/firmware#1017)",
+    "Intel (GSC firmware, LICENSE.i915: redistributable in binary form)"
+  ]
+}

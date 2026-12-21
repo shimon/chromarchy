@@ -1,0 +1,40 @@
+# The Meteor Lake GPU's GSC firmware from ChromeOS, for Chromebooks where the
+# linux-firmware build fails to load (tested: ASUS CX5403 / SCREEBO, Omarchy).
+#
+# linux-firmware's i915/mtl_gsc_1.bin (release 102.1.15.1926) times out on these
+# boards ("Failed to load GSC firmware i915/mtl_gsc_1.bin -ETIME", then a GPU
+# hang). The GPU's media engine then never idles and the package never gets past
+# PC2, so suspend never reaches S0ix and the battery drains asleep. ChromeOS's
+# build of the same firmware line (102.1.15.2024) loads. MrChromebox found this
+# and posted ChromeOS's file: https://github.com/MrChromebox/firmware/issues/1017
+#
+# Installed under /usr/lib/firmware/updates/, which the kernel and mkinitcpio
+# search first, so linux-firmware's file stays as it is. Omarchy's pacman hook
+# rebuilds the boot images (i915 loads from the initramfs). Removing the package
+# goes back to linux-firmware's file after the next reboot.
+
+pkgname=chromebook-gsc-firmware-mtl
+pkgver=102.1.15.2024
+pkgrel=1
+pkgdesc="ChromeOS's Meteor Lake GSC firmware, which loads where linux-firmware's fails (lets suspend reach S0ix)"
+arch=('any')
+url="https://github.com/MrChromebox/firmware/issues/1017"
+license=('LicenseRef-Intel-i915')
+depends=('linux-firmware-intel')
+_lfw=e0ee2f91c92b78e6537cb28fc20f42f827cd133e   # linux-firmware commit, for LICENSE.i915
+source=("mtl_gsc_1-$pkgver.zip::https://github.com/user-attachments/files/34037360/mtl_gsc_1.zip"
+        "LICENSE.i915::https://gitlab.com/kernel-firmware/linux-firmware/-/raw/$_lfw/LICENSE.i915")
+noextract=("mtl_gsc_1-$pkgver.zip")
+sha256sums=('cb719cd3b8dc01a449e892a8e5470ce8dbcc93d825687368b635cbc2c2a971c9'
+            '8542aeabf2761935122d693561e16766ce1bcc2b0d003204f9040b7d6d929f2e')
+
+prepare() {
+  bsdtar -xf "mtl_gsc_1-$pkgver.zip" mtl_gsc_1.bin
+  # The exact ChromeOS file MrChromebox posted (966656 bytes).
+  echo "e1be5339bd710edd231ae7aeb972f532187a54be82301207764b133103a5ec4b  mtl_gsc_1.bin" | sha256sum -c -
+}
+
+package() {
+  install -Dm644 mtl_gsc_1.bin "$pkgdir/usr/lib/firmware/updates/i915/mtl_gsc_1.bin"
+  install -Dm644 LICENSE.i915 "$pkgdir/usr/share/licenses/$pkgname/LICENSE.i915"
+}

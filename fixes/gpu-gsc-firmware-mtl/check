@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Needed when the GSC firmware the kernel loads at boot is linux-firmware's 102.1.15.1926,
+# which times out on Meteor Lake Chromebooks. Read-only.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+# gsc_mtl_file, gsc_mtl_md5 and the known checksums.
+# shellcheck source=../../lib/checks/suspend.sh
+source "$CHROMARCHY_HOME/lib/checks/suspend.sh"
+
+if ! f=$(gsc_mtl_file); then
+  echo "No Meteor Lake GSC firmware (i915/mtl_gsc_1.bin) installed"
+  exit 2
+fi
+sum=$(gsc_mtl_md5 "$f")
+case $sum in
+  "$GSC_MTL_GOOD_MD5")
+    echo "ChromeOS's GSC firmware 102.1.15.2024 is installed (loads at the next boot if not already)"
+    exit 0 ;;
+  "$GSC_MTL_BAD_MD5")
+    echo "linux-firmware's GSC firmware 102.1.15.1926 fails to load here, so sleep never reaches S0ix"
+    exit 1 ;;
+  *)
+    echo "GSC firmware ${f#"$R"} is a build Chromarchy doesn't know (md5 ${sum:-unreadable}); leaving it alone"
+    exit 0 ;;
+esac
