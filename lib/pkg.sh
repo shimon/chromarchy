@@ -56,6 +56,9 @@ pkg_build_install() {
   # Packages renamed from omarchy-redrix list the old name in replaces=().
   # pacman -U ignores replaces= and stops on the conflict, so remove the old
   # package first (its files come straight back from the new one).
+  # Everything below needs root. Get sudo's password now, and if its prompt
+  # times out, wait for the user instead of throwing the build away.
+  root_ready || { err "sudo did not get a password; $name is built but not installed. Run the same command again to rebuild and install it."; return 1; }
   local old
   local -a olds=()
   for old in $(sed -n "s/^[[:space:]]*replaces=(\(.*\))/\1/p" "$src/PKGBUILD" | tr -d "'\""); do
