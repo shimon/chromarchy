@@ -45,6 +45,12 @@ run_checks() { # -> JSON on stdout
             check_suspend check_camera check_fingerprint check_power check_storage; do
     "$fn" || res system "$fn" unknown "Probe $fn stopped with an error" "Please report this as a Chromarchy bug."
   done
+  local missing
+  missing=$(tools_missing "$ID_TAGS")
+  if [[ -n $missing ]]; then
+    res system tools info "Recommended tools missing, some checks skipped: $(cut -d'|' -f1 <<<"$missing" | sed 's/ / or /g' | paste -sd, | sed 's/,/, /g')" \
+      "chromarchy tools shows why they matter and installs them"
+  fi
   jq -R -s --argjson machine "$ident" --arg time "$(now_iso)" --arg v "$CHROMARCHY_VERSION" '
     def rank: {fail: 5, warn: 4, ok: 3, unknown: 2, absent: 1, info: 0}[.];
     (split("\n") | map(select(length > 0) | split("\u001f")
@@ -116,6 +122,7 @@ cmd_check() {
   done
   local ident json first=""
   ident=$(identify_json)
+  tools_warn "$(jq -r '.tags | join(" ")' <<<"$ident")"
   json=$(run_checks "$ident")
   (( save )) && first=$(save_check <<<"$json")
   if (( as_json )); then

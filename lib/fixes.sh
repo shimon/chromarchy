@@ -220,8 +220,10 @@ verify_diff() {
 
 cmd_verify() {
   [[ ${1:-} == -h || ${1:-} == --help ]] && { say "Usage: chromarchy verify"; return 0; }
-  local before=${1:-$STATE_DIR/baseline.json} json after
-  json=$(run_checks "$(identify_json)")
+  local before=${1:-$STATE_DIR/baseline.json} json after ident
+  ident=$(identify_json)
+  tools_warn "$(jq -r '.tags | join(" ")' <<<"$ident")"
+  json=$(run_checks "$ident")
   save_check <<<"$json" >/dev/null
   print_check <<<"$json"
   after=$STATE_DIR/latest.json

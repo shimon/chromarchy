@@ -13,6 +13,8 @@ source "$CHROMARCHY_HOME/lib/common.sh"
 source "$CHROMARCHY_HOME/lib/identify.sh"
 # shellcheck source=lib/check.sh
 source "$CHROMARCHY_HOME/lib/check.sh"
+# shellcheck source=lib/tools.sh
+source "$CHROMARCHY_HOME/lib/tools.sh"
 # shellcheck source=lib/pkg.sh
 source "$CHROMARCHY_HOME/lib/pkg.sh"
 # shellcheck source=lib/fixes.sh
@@ -47,6 +49,8 @@ Usage: chromarchy [command]
                       for that feature (figure-out does this as it goes)
   contribute [feature | --all]  list what is saved; send one feature's
                       fixes as a pull request, or everything with a report
+  tools               recommended tools some checks need; offers to install
+                      the missing ones
   context             machine-readable snapshot for a coding agent
   agent               how to hand what is left to a coding agent
   update              update this checkout; drops your fixes once merged
@@ -127,6 +131,16 @@ main() {
     die "run chromarchy as your own user, not root; it asks for sudo when a fix needs it"
   fi
   ensure_jq
+  # First run of any command: warn about missing recommended tools up front.
+  # check, verify and the full run do this themselves, just before checking.
+  case $cmd in
+    "" | check | verify | tools | update) ;;
+    *)
+      if [[ ! -d $STATE_DIR ]]; then
+        tools_warn "$(jq -r '.tags | join(" ")' <<<"$(identify_json)")"
+      fi
+      ;;
+  esac
   case $cmd in
     "") cmd_main ;;
     check) cmd_check "$@" ;;
@@ -140,6 +154,7 @@ main() {
     figure-out | figure) cmd_figure_out "$@" ;;
     save) cmd_save "$@" ;;
     contribute) cmd_contribute "$@" ;;
+    tools) cmd_tools "$@" ;;
     agent) cmd_agent ;;
     update) cmd_update ;;
     *) usage >&2; return 2 ;;
