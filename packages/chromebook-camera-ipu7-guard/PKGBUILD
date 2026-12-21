@@ -1,0 +1,42 @@
+# Keep Omarchy's Intel IPU7 camera stack out of the way on IPU6 Chromebooks.
+#
+# Omarchy installs intel-ipu7-camera on any machine with an OVTI08F4 camera
+# sensor. On Meteor Lake Chromebooks (screebo) that sensor sits behind an IPU6,
+# which the IPU7 HAL cannot drive, yet the package still:
+#   - turns off WirePlumber's libcamera monitor (disable-libcamera.conf),
+#   - runs v4l2-relayd@ipu7, which offers apps a "Hardware ISP Camera" that
+#     never streams,
+#   - blacklists the ov08x40 sensor driver and loads it from camera-init.
+# This package overrides those three by name and leaves the rest installed, so
+# it survives Omarchy updates and is undone by removing it. The libcamera side
+# (software ISP, dma-heap access) comes from chromebook-camera.
+
+pkgname=chromebook-camera-ipu7-guard
+pkgver=20261220
+pkgrel=2
+pkgdesc="Use libcamera, not Omarchy's IPU7 camera relay, on Chromebooks whose camera is behind an Intel IPU6"
+arch=('any')
+url="https://github.com/shimon/chromarchy"
+license=('MIT')
+depends=('chromebook-camera' 'wireplumber')
+backup=('etc/wireplumber/wireplumber.conf.d/disable-libcamera.conf'
+        'etc/modprobe.d/camera-deps.conf')
+install=chromebook-camera-ipu7-guard.install
+source=('LICENSE'
+        'disable-libcamera.conf'
+        '50-chromebook-ipu6.conf'
+        'chromebook-camera-ipu7-guard-modprobe.conf')
+sha256sums=('cd26e2e741e41e2e4f3b3c72b640ead05de1cca4b67ed94224b9d43799411336'
+            'ea6538db24828558055f614db46b485ea4e71f2161a68837aa8c676c08d45ade'
+            'f609ae8517fcc9ea44c7dd2141a22bc747ae8ead119e8360541a0400fe7750ec'
+            'ae64a142ac160d48b1a66638b6a1b4140e8e603f79119fa756541340ce3a5223')
+
+package() {
+  install -Dm644 disable-libcamera.conf \
+    "$pkgdir/etc/wireplumber/wireplumber.conf.d/disable-libcamera.conf"
+  install -Dm644 50-chromebook-ipu6.conf \
+    "$pkgdir/usr/lib/systemd/system/v4l2-relayd@ipu7.service.d/50-chromebook-ipu6.conf"
+  install -Dm644 chromebook-camera-ipu7-guard-modprobe.conf \
+    "$pkgdir/etc/modprobe.d/camera-deps.conf"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

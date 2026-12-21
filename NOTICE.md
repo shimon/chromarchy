@@ -18,6 +18,13 @@ is Chromarchy's own change to alsa-ucm-conf-cros's `sof-rt5682` profile (it turn
 All of this audio work is WeirdTreeThing's. His tools do not support Omarchy, so please report Omarchy audio problems
 to [Chromarchy](https://github.com/shimon/chromarchy/issues), never to his repositories.
 
+`packages/chromebook-gsc-firmware-mtl` fetches Intel's GSC firmware for the Meteor Lake GPU at build time, as
+ChromeOS ships it (`mtl_gsc_1.bin`, release 102.1.15.2024), from the file MrChromebox attached to
+[MrChromebox/firmware#1017](https://github.com/MrChromebox/firmware/issues/1017), pinned by SHA-256. It is Intel's,
+redistributable in binary form under `LICENSE.i915`, which the package fetches from
+[linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware) at commit
+`e0ee2f91c92b78e6537cb28fc20f42f827cd133e` and installs under `/usr/share/licenses/chromebook-gsc-firmware-mtl/`.
+
 The camera udev rule in `packages/chromebook-camera` mirrors one shipped by [Omarchy](https://github.com/omacom/omarchy)
 (MIT). The OV5675 tuning file's structure follows libcamera's `uncalibrated.yaml` (CC0-1.0).
 

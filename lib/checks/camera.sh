@@ -32,6 +32,25 @@ check_camera() {
           "Experimental fix available: camera-libcamera (proven on redrix; see chromarchy plan)."
       fi
     fi
+    # Something may turn WirePlumber's libcamera monitor off: Omarchy's intel-ipu7-camera does, and Omarchy
+    # installs it for any OVTI08F4 sensor, IPU6 machines included. A file overrides one of the same name in a
+    # lower-priority directory, so walk them in WirePlumber's order and skip names already seen.
+    if [[ -d $R/sys/bus/pci/drivers/intel-ipu6 ]]; then
+      local wpd wpf seen=" " off=""
+      for wpd in "${XDG_CONFIG_HOME:-$HOME/.config}/wireplumber" "$R/etc/wireplumber" "$R/usr/share/wireplumber"; do
+        for wpf in "$wpd"/wireplumber.conf.d/*.conf; do
+          [[ -f $wpf && $seen != *" ${wpf##*/} "* ]] || continue
+          seen+="${wpf##*/} "
+          grep -Eq '^[^#]*"?monitor\.libcamera"?[[:space:]]*=[[:space:]]*disabled' "$wpf" && off=${wpf#"$R"}
+        done
+      done
+      if [[ -n $off ]]; then
+        res camera libcamera-off fail "WirePlumber's libcamera monitor is off ($off), so apps never see the camera" \
+          "On an IPU6 machine with Omarchy's IPU7 camera stack: fix camera-ipu7-stack-guard."
+      else
+        res camera libcamera-off ok "WirePlumber's libcamera monitor is on"
+      fi
+    fi
     if [[ -e $R/dev/dma_heap/system ]]; then
       if [[ -r $R/dev/dma_heap/system && -w $R/dev/dma_heap/system ]]; then
         res camera dma-heap ok "/dev/dma_heap/system is accessible (software ISP buffers)"
@@ -40,14 +59,19 @@ check_camera() {
           "libcamera's software ISP needs it. Fix: camera-libcamera (a udev uaccess rule); log out and in after."
       fi
     fi
-    local dir tuning=""
+    # libcamera looks up the tuning by the kernel driver's name for the sensor ("ov08x40 4-0036" -> ov08x40),
+    # which can differ from the part name (OVTI08F4 is driven by ov08x40).
+    local dir tuning="" model=$sensor sd
+    for sd in "$R"/sys/class/video4linux/v4l-subdev*/name; do
+      [[ -r $sd && $(<"$sd") =~ ^([a-z0-9_]+)\ [0-9]+-00[0-9a-f]{2}$ ]] && { model=${BASH_REMATCH[1]}; break; }
+    done
     for dir in /etc/libcamera/ipa/simple /usr/share/libcamera/ipa/simple; do
-      [[ -f $R$dir/$sensor.yaml ]] && { tuning=$dir/$sensor.yaml; break; }
+      [[ -f $R$dir/$model.yaml ]] && { tuning=$dir/$model.yaml; break; }
     done
     if [[ -n $tuning ]]; then
       res camera tuning ok "Colour tuning file: $tuning"
     else
-      res camera tuning warn "No ${sensor}.yaml tuning: libcamera falls back to uncalibrated.yaml (flat, green image)" \
+      res camera tuning warn "No ${model}.yaml tuning: libcamera falls back to uncalibrated.yaml (flat, green image)" \
         "Works, but colours are off. A tuning file for this sensor would be a good contribution."
     fi
     # Browsers must use PipeWire for the camera, not the raw IPU nodes.

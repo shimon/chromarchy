@@ -67,6 +67,8 @@ which give `have`, `readf` (reads through `CHROMARCHY_SYSROOT`), `say`, `as_root
 - Prove the fix before sending it: `chromarchy revert <id>`, the probe in `chromarchy check` fails;
   `chromarchy fix <id>`, it passes. A pull request for one feature (`chromarchy contribute <feature>`) carries that
   feature's check results; a full report comes with `chromarchy contribute --all` or on its own.
+  Without a terminal (a coding agent, a script) `revert` takes its default answer, no, and changes nothing: run
+  `CHROMARCHY_ASSUME=yes chromarchy revert <id>` there.
 - If no probe in `lib/checks/` shows the problem, add one: the report can only say "fixed by Chromarchy" for what
   `check` can see.
   If the probe runs a command from a package Omarchy may not have, guard it with `have`, report `unknown` when it

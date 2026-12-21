@@ -91,6 +91,8 @@ check_suspend() {
       "Fix: chromarchy fix suspend-touchpad-wake"
   fi
 
+  [[ $ID_PLATFORM == mtl ]] && check_gsc_firmware_mtl
+
   # --- Hibernation and lid close (informational) ----------------------------------
   local hib_ok=0 lid
   if have omarchy-hibernation-available; then
@@ -119,5 +121,64 @@ check_suspend() {
         "On s2idle the delayed wake may never fire; omarchy-hibernation-setup adds it."
   elif [[ -n $lid ]]; then
     res suspend lid info "Lid close: ${lid} (optional tweak: hybrid-sleep)"
+  fi
+}
+
+# Meteor Lake: linux-firmware's GSC firmware (i915/mtl_gsc_1.bin, release 102.1.15.1926) times out on
+# MTL Chromebooks; the GPU's media engine then never idles and the package never gets past PC2, so
+# s2idle never reaches S0ix. ChromeOS's 102.1.15.2024 loads (MrChromebox/firmware#1017).
+GSC_MTL_BAD_MD5=7efc227ee2ad02cd0fa715be365f1911    # linux-firmware 102.1.15.1926
+GSC_MTL_GOOD_MD5=03978d5457defa1816615f9936481f95   # ChromeOS 102.1.15.2024
+
+# The file the kernel (and mkinitcpio) would load at the next boot: updates/ first.
+gsc_mtl_file() {
+  local d f
+  for d in /usr/lib/firmware/updates/i915 /usr/lib/firmware/i915; do
+    for f in "$R$d"/mtl_gsc_1.bin{,.zst,.xz}; do
+      [[ -f $f ]] && { printf '%s\n' "$f"; return 0; }
+    done
+  done
+  return 1
+}
+
+gsc_mtl_md5() { # file -> md5 of its uncompressed content
+  case $1 in
+    *.zst) have zstd && zstd -dcq "$1" | md5sum | cut -d' ' -f1 ;;
+    *.xz) have xz && xz -dc "$1" | md5sum | cut -d' ' -f1 ;;
+    *) md5sum "$1" | cut -d' ' -f1 ;;
+  esac
+}
+
+# 0 when the media GT (gt1) is in RC6 at some point over half a second; 1 when its counter is frozen;
+# 2 when there is nothing to read. A video playing keeps it busy too, so treat 1 as a hint.
+gsc_mtl_media_idles() {
+  local f a b
+  f=$(compgen -G "$R/sys/class/drm/card*/gt/gt1/rc6_residency_ms" | head -1)
+  [[ -n $f ]] || return 2
+  a=$(cat "$f" 2>/dev/null) || return 2
+  sleep 0.5
+  b=$(cat "$f" 2>/dev/null) || return 2
+  [[ $a != "$b" ]]
+}
+
+check_gsc_firmware_mtl() {
+  local f sum idle=0
+  f=$(gsc_mtl_file) || return 0
+  sum=$(gsc_mtl_md5 "$f")
+  gsc_mtl_media_idles || idle=$?
+  if [[ $sum == "$GSC_MTL_BAD_MD5" ]]; then
+    res suspend gsc-firmware fail \
+      "The GPU's GSC firmware from linux-firmware (102.1.15.1926) fails to load on Meteor Lake Chromebooks, so sleep never reaches S0ix" \
+      "Fix: chromarchy fix gpu-gsc-firmware-mtl, then reboot (installs ChromeOS's build of the firmware)."
+  elif [[ $sum == "$GSC_MTL_GOOD_MD5" ]]; then
+    if (( idle == 1 )); then
+      res suspend gsc-firmware warn "ChromeOS's GSC firmware is installed, but the GPU's media engine never idles" \
+        "Reboot to load it. If it persists: sudo journalctl -k -b | grep -i gsc"
+    else
+      res suspend gsc-firmware ok "GPU GSC firmware: ChromeOS's 102.1.15.2024, which loads on Meteor Lake Chromebooks"
+    fi
+  elif (( idle == 1 )); then
+    res suspend gsc-firmware warn "The GPU's media engine never idles, which keeps sleep from reaching S0ix" \
+      "Unless a video is playing, the GSC firmware probably failed to load: sudo journalctl -k -b | grep -i gsc. See playbooks/suspend.md."
   fi
 }

@@ -3,7 +3,7 @@
 How to debug suspend on a Chromebook running Omarchy on MrChromebox UEFI firmware. Written for owners and their
 coding agents. Work through the steps in order and write down what you find: the report needs it.
 
-**Status of this playbook:** first draft (December 2026). Steps 1 to 5 are general and well tested on Intel
+**Status of this playbook:** first draft (December 2026; screebo S0ix fix added 2026-12-20). Steps 1 to 5 are general and well tested on Intel
 laptops. The known-issues list at the end comes mostly from community threads; entries confirmed on a Chromarchy
 board say so. Add what you learn.
 
@@ -164,7 +164,7 @@ status, and the rows marked required but not met are the blockers. Map each bloc
 | `ISH` | Integrated sensor hub | Check `intel_ish_ipc` |
 | `IPU`, `CAM` | Camera | Close any camera app; unload the IPU modules as a test |
 | `AUDIO`, `ACE`, `HDA`, `DSP` | Audio DSP | Stop playback; check SOF suspend messages |
-| `GT`, `DISPLAY`, `DE` | GPU or display | Check `i915`/`xe` messages; external monitors off |
+| `GT`, `DISPLAY`, `DE` | GPU or display | Check `i915`/`xe` messages (on Meteor Lake, a GSC firmware load failure: see known issues); external monitors off |
 
 To test whether one IP block's latency report is the blocker, write its index from `ltr_show` to
 `/sys/kernel/debug/pmc_core/ltr_ignore` and repeat the cycle. This lasts until reboot. It is a diagnosis, not a
@@ -234,20 +234,32 @@ Unconfirmed on Chromarchy boards unless a report says otherwise. Add the board a
   Sources: [chrultrabook forum: suspend across distros](https://forum.chrultrabook.com/t/chromebook-refuses-to-consistently-suspend-across-different-distros/7564),
   [chrultrabook forum: redrix on Fedora 43](https://forum.chrultrabook.com/t/redrix-hp-elite-dragonfly-chromebook-fedora-43-issues-findings-requests-for-guidance/8606),
   [LKML: cros_ec_lpcs breaking sleep](https://lkml.iu.edu/hypermail/linux/kernel/2603.0/05619.html).
-- **Meteor Lake (rex), screebo, confirmed (MrChromebox 2609.3, kernel 7.3.6, December 2026):** no S0ix at all,
-  awake or asleep; the package never gets past PC2. Cause: i915 fails to load the GPU's GSC firmware at every
-  boot (`Request submission for GSC load failed -ETIME`, then `Engine reset failed on 5:6 (other0)` and a GPU
-  hang), with the newest `mtl_gsc_1.bin` (102.1.15.1926). After that the media GT (GT1) never idles: `drpc` shows
-  `RC0`, `SAM%mc6` is 0, and during a 30 s sleep `Totl%C0` stays at 96% while the cores sit in C6.
-  Tried, no help: `i915.gsc_firmware_path=` (empty: i915 then logs "disabling GSC CS and media C6", so the media
-  GT stays awake anyway); ignoring every LTR with `ltr_ignore`; the `xe` driver (`xe.force_probe=7d45`): the media
-  GT is stuck in C0 there too, and Hyprland 0.57 aborts in its renderer. The CSME runs 18.0.10.2269. Likely
-  fixable only in firmware or by Intel: report to MrChromebox. Sleep still helps: asleep it drained about 2.3% per
-  hour against about 10% awake. Also seen: the touchpad wake (step 3), and one resume that hung 65 s waiting for
-  the RTS522A card reader (`rtsx_pci ... not ready 65535ms after resume; giving up`).
+- **Meteor Lake (rex), screebo: fixed by the `gpu-gsc-firmware-mtl` fix (MrChromebox 2609.3, kernel 7.3.6,
+  December 2026).** Symptom: no S0ix at all, awake or asleep; the package never gets past PC2, and asleep the
+  battery drains about 2.4% an hour. Cause: linux-firmware's GSC firmware for the GPU, `i915/mtl_gsc_1.bin`
+  release 102.1.15.1926 (md5 `7efc227e...` uncompressed, the only version upstream has), fails to load at every
+  boot (`Request submission for GSC load failed -ETIME`, `Engine reset failed on 5:6 (other0)`, `GPU HANG`). The
+  media GT (GT1) then never idles: `drpc` shows `RC0`, `rc6_residency_ms` under `gt/gt1` is frozen, `SAM%mc6` is
+  0. ChromeOS's build of the same line, 102.1.15.2024, loads; MrChromebox found this and posted ChromeOS's file
+  ([MrChromebox/firmware#1017](https://github.com/MrChromebox/firmware/issues/1017), also seen on karis). With it:
+  "Loaded GSC firmware ... r102.1.15.2024", PC10 while awake, and 99% of a 4-minute lid-closed sleep in S0ix.
+  The fix installs it under `/usr/lib/firmware/updates/i915/`, which the kernel and mkinitcpio search first;
+  i915 loads from the initramfs, so the boot image must be rebuilt (Omarchy's pacman hook does it) and the
+  machine rebooted. `chromarchy check` flags the bad file (`gsc-firmware` probe).
+  Tried before that, no help: `i915.gsc_firmware_path=` (empty: "disabling GSC CS and media C6", so the media GT
+  stays awake anyway); ignoring every LTR with `ltr_ignore`; the `xe` driver (`xe.force_probe=7d45`): its GSC
+  upload times out the same way, and Hyprland 0.57 aborts in its renderer. MrChromebox 2609.3 also fixes the EC
+  sleep watchdog (wake after ~10 s) and a 65 s resume hang on the RTS522A card reader. Also seen: the touchpad wake
+  (step 3). **Check this first on any Meteor Lake board:** `sudo journalctl -k -b | grep -i gsc`.
   On other Meteor Lake laptops the known S0ix blockers are LTR values from some IP blocks, firmware debug settings,
   and Secure Boot lockdown blocking `ltr_ignore`
   ([Meteor Lake power tuning write-up](https://blog.fsck.com/2026/03/30/linux-power-tuning-meteor-lake)).
+- **Leftover experiments in the boot image.** On Omarchy with systemd-boot, i915 and its options load from the
+  initramfs inside the UKI. A boot image built during an experiment keeps the experiment for the whole boot even
+  after the files are gone from `/etc`, so measurements taken in it are wrong. The kernel log shows
+  `Setting dangerous option <name> - tainting kernel` for most i915 debug options; `sudo cat
+  /sys/module/i915/parameters/<name>` shows the live value. Rebuild with `sudo omarchy-boot-rebuild` and reboot
+  before measuring again.
 - **The S0ix counters:** `low_power_idle_system_residency_us` (LPIT) can hold a stale value that never moves
   (screebo: 152333 s after 4 hours of uptime, and it reads the same before and after a sleep). Use
   `/sys/power/suspend_stats/total_hw_sleep` and `last_hw_sleep`, which the kernel fills in per suspend from
