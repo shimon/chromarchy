@@ -1,7 +1,7 @@
-From 811609a334f6a1190236d14dd68249b56af6af2a Mon Sep 17 00:00:00 2001
+From 178302e025df0fa1215536f2c763adabeb8d279f Mon Sep 17 00:00:00 2001
 From: Abhinav Baid <abhinavbaid@gmail.com>
 Date: Tue, 21 May 2024 23:33:06 +0100
-Subject: [PATCH 01/39] fpi-device: Add support for Misc devices
+Subject: [PATCH 01/40] fpi-device: Add support for Misc devices
 
 Support devices that have uncommon name by providing the name as custom
 value
@@ -323,13 +323,13 @@ index 1b02c0b2..b277076b 100644
    g_hash_table_destroy (printed);
  
 -- 
-2.56.0
+2.56.1
 
 
-From 4dc0c79fadf6912ca59587616cccf2773ea5630c Mon Sep 17 00:00:00 2001
+From f757647537def6475a3692ae7a5fd9b634dd0266 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 3 Jul 2026 17:03:26 +0200
-Subject: [PATCH 02/39] fp-context: Use autpointers to manage devices lists
+Subject: [PATCH 02/40] fp-context: Use autpointers to manage devices lists
 
 ---
  libfprint/fp-context.c | 34 ++++++++++++++++++++--------------
@@ -439,13 +439,13 @@ index cc625f0e..0aeb9f06 100644
  #endif
  
 -- 
-2.56.0
+2.56.1
 
 
-From bef15739ee25f3fa14b32fce9642183496e991a0 Mon Sep 17 00:00:00 2001
+From 7931fe6263e429855b6e579921c395adcbedce0e Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 3 Jul 2026 14:27:51 +0200
-Subject: [PATCH 03/39] fp-device: Ensure that udev properties are set/get only
+Subject: [PATCH 03/40] fp-device: Ensure that udev properties are set/get only
  on devices with proper subtype
 
 ---
@@ -537,13 +537,13 @@ index 7a889a17..e6179785 100644
        else
          g_assert (g_value_get_string (value) == NULL);
 -- 
-2.56.0
+2.56.1
 
 
-From 514621b72aa90140fd45a9bae36d6417c8c158a0 Mon Sep 17 00:00:00 2001
+From b091397046860255f7b32322307e6a4a1e0e70a2 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 3 Jul 2026 14:30:18 +0200
-Subject: [PATCH 04/39] fp-device: Ensure that devices have no path segment
+Subject: [PATCH 04/40] fp-device: Ensure that devices have no path segment
 
 We may have checked for G_DIR_SEPARATOR, but we're fine if a device has
 subpaths, not if trying to access to some parent path instead
@@ -583,13 +583,13 @@ index e6179785..ced7774f 100644
            break;
          }
 -- 
-2.56.0
+2.56.1
 
 
-From 207fd27bbb2dec350a577518746dfc6f1522d7d6 Mon Sep 17 00:00:00 2001
+From b540073ff398e06230f6a7c23f0cc909621225ab Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 3 Jul 2026 17:15:03 +0200
-Subject: [PATCH 05/39] fp-context: Simplify handling of udev devices
+Subject: [PATCH 05/40] fp-context: Simplify handling of udev devices
 
 ---
  libfprint/fp-context.c | 69 ++++++++++++++++++++++--------------------
@@ -721,13 +721,13 @@ index 0aeb9f06..1ce30cdc 100644
        }
    }
 -- 
-2.56.0
+2.56.1
 
 
-From 24900962c0ecbbc1c0cbc8428dee5d356e8d5f06 Mon Sep 17 00:00:00 2001
+From c8c3848077ed5471c1324bd23f532b506c26beb9 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Tue, 7 Jul 2026 12:35:26 +0200
-Subject: [PATCH 06/39] fpi-device: Open udev FD's on device open
+Subject: [PATCH 06/40] fpi-device: Open udev FD's on device open
 
 This is what all our udev devices do so far, so there's no need to keep
 it in each implementation
@@ -1000,13 +1000,13 @@ index ab09dc1d..46a664ed 100644
  glib_version_def = 'GLIB_VERSION_@0@_@1@'.format(
      glib_min_version.split('.')[0], glib_min_version.split('.')[1])
 -- 
-2.56.0
+2.56.1
 
 
-From 30943824e80318697b269696229689c429f1c85d Mon Sep 17 00:00:00 2001
+From cc6205f56bff025a15d5b1fb0b53e8d05043187c Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Tue, 7 Jul 2026 12:36:24 +0200
-Subject: [PATCH 07/39] elanspi: Rely on device opened SPI FD instead of manual
+Subject: [PATCH 07/40] elanspi: Rely on device opened SPI FD instead of manual
  opening
 
 ---
@@ -1080,13 +1080,13 @@ index c2e3cbc2..18ff02ca 100644
  }
  
 -- 
-2.56.0
+2.56.1
 
 
-From 14823b96628cf7331acbdf0553c68f4129c941f3 Mon Sep 17 00:00:00 2001
+From 90bed3478039f5207620f1950b75c71d7f453faa Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Tue, 7 Jul 2026 13:20:22 +0200
-Subject: [PATCH 08/39] fp-device: Perform sync open operations in a separated
+Subject: [PATCH 08/40] fp-device: Perform sync open operations in a separated
  task
 
 When opening a device we were using libusb or open IO in the main
@@ -1285,13 +1285,13 @@ index b087bcab..9f44cc2f 100644
  
  /**
 -- 
-2.56.0
+2.56.1
 
 
-From 7257250f481657b00d93e218348593971bcc312e Mon Sep 17 00:00:00 2001
+From e2e22f7faa0056ba86ff3e8032713197ee031789 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Tue, 7 Jul 2026 13:29:37 +0200
-Subject: [PATCH 09/39] elanspi: Avoid tracking the spi FD
+Subject: [PATCH 09/40] elanspi: Avoid tracking the spi FD
 
 ---
  libfprint/drivers/elanspi.c | 40 +++++++++++++++++++------------------
@@ -1449,13 +1449,13 @@ index 18ff02ca..1cef1d4a 100644
  }
  
 -- 
-2.56.0
+2.56.1
 
 
-From a673cfd721e9cb81f3d8bdb07a99f10405add71f Mon Sep 17 00:00:00 2001
+From 14ba422ce061da7af64fbde71c361cbb6000269e Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Tue, 7 Jul 2026 13:34:39 +0200
-Subject: [PATCH 10/39] fp-device: Assert open/close and activate/deactivate
+Subject: [PATCH 10/40] fp-device: Assert open/close and activate/deactivate
  classes are defined
 
 We may actually make them optional nowadays, but it's still better to
@@ -1508,13 +1508,13 @@ index 87bdc600..16852ef1 100644
  }
  
 -- 
-2.56.0
+2.56.1
 
 
-From 68cd7e2f1cbb1d2ff8de56acf89a5900a808c552 Mon Sep 17 00:00:00 2001
+From 30d515182657d8aae021e6749f65122ea663a644 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Tue, 7 Jul 2026 13:41:25 +0200
-Subject: [PATCH 11/39] fpi-device: Perform device closing in a different task
+Subject: [PATCH 11/40] fpi-device: Perform device closing in a different task
 
 Also close the devices in an async manner
 ---
@@ -1696,13 +1696,13 @@ index e84fc82c..f125f74d 100644
  
  /**
 -- 
-2.56.0
+2.56.1
 
 
-From f61dea8138a3d27e63c144a30f2cf53bfdc41a0c Mon Sep 17 00:00:00 2001
+From 6cf2bb8fbea7270b26792cdaa22cb9d675792b25 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Wed, 8 Jul 2026 07:41:29 +0200
-Subject: [PATCH 12/39] tests/create-driver-test: Add support for misc devices
+Subject: [PATCH 12/40] tests/create-driver-test: Add support for misc devices
 
 ---
  tests/create-driver-test.py.in | 90 +++++++++++++++++++++-------------
@@ -1846,13 +1846,13 @@ index e65d8d3e..4a13f00f 100755
  
  print(f"\nDone! Don't forget to add {test_name} to tests/meson.build")
 -- 
-2.56.0
+2.56.1
 
 
-From 353974066df404cb9f36284d7d6b6f66997f6fd8 Mon Sep 17 00:00:00 2001
+From 934d22b895c0397fad147161848829646067df2d Mon Sep 17 00:00:00 2001
 From: Abhinav Baid <abhinavbaid@gmail.com>
 Date: Tue, 21 May 2024 23:33:06 +0100
-Subject: [PATCH 13/39] crfpmoc: Initial driver
+Subject: [PATCH 13/40] crfpmoc: Initial driver
 
 ---
  libfprint/drivers/crfpmoc/crfpmoc.c | 657 ++++++++++++++++++++++++++++
@@ -3016,13 +3016,13 @@ index aad0675e..35363291 100644
      'elan-cobo': {},
      'elanmoc': {},
 -- 
-2.56.0
+2.56.1
 
 
-From cd87e73e657818f6b94ac9e5267b7beb93bdd9d6 Mon Sep 17 00:00:00 2001
+From b26c96dd4bf5461c9aec82bdfeaedc028fd965cb Mon Sep 17 00:00:00 2001
 From: Abhinav Baid <abhinavbaid@gmail.com>
 Date: Mon, 8 Jul 2024 21:05:40 +0100
-Subject: [PATCH 14/39] crfpmoc: disable temperature management
+Subject: [PATCH 14/40] crfpmoc: disable temperature management
 
 ---
  libfprint/drivers/crfpmoc/crfpmoc.c | 2 +-
@@ -3042,13 +3042,13 @@ index 97244fae..931c0ed4 100644
    dev_class->open = crfpmoc_open;
    dev_class->cancel = crfpmoc_cancel;
 -- 
-2.56.0
+2.56.1
 
 
-From 1792bf0522d497a679dda68944da53c3fd09b267 Mon Sep 17 00:00:00 2001
+From 684c80e6a3373e045a209c3577a05d2ddc7ee9be Mon Sep 17 00:00:00 2001
 From: Abhinav Baid <abhinavbaid@gmail.com>
 Date: Mon, 10 Jun 2024 00:00:02 +0100
-Subject: [PATCH 15/39] crfpmoc: Wait for fingerprint MKBP events during enroll
+Subject: [PATCH 15/40] crfpmoc: Wait for fingerprint MKBP events during enroll
  and verify
 
 Replace the immediate state machine advance in ENROLL_WAIT_FINGER
@@ -3364,13 +3364,13 @@ index 719b38e6..92dd7246 100644
  L: software_node=../../../kernel/software_nodes/node1
  
 -- 
-2.56.0
+2.56.1
 
 
-From e751eb65a53ce306327a9b933909792662566701 Mon Sep 17 00:00:00 2001
+From 017e960426dad1b0ca2fd299456dfb1974fca034 Mon Sep 17 00:00:00 2001
 From: Abhinav Baid <abhinavbaid@gmail.com>
 Date: Tue, 3 Sep 2024 22:56:09 +0100
-Subject: [PATCH 16/39] crfpmoc: Add encryption context management and seed
+Subject: [PATCH 16/40] crfpmoc: Add encryption context management and seed
  handling
 
 Introduce FP_ENC_STATUS, FP_CONTEXT, and FP_SEED EC commands to
@@ -4004,13 +4004,13 @@ index 268cdcfd..81dd672d 100755
                      '-i', "%s=%s" % (dev, ioctl),
                      '--']
 -- 
-2.56.0
+2.56.1
 
 
-From a8a50e54fb83fa03958afb1381c600562e3ab30f Mon Sep 17 00:00:00 2001
+From 9c313036d4a1275346757452213026cee36fde9a Mon Sep 17 00:00:00 2001
 From: Felix <felix@niederer.dev>
 Date: Tue, 7 Jul 2026 14:03:45 +0200
-Subject: [PATCH 17/39] crfpmoc: Add template upload support
+Subject: [PATCH 17/40] crfpmoc: Add template upload support
 
 Implement upload of templates to the sensor, including transfer,
 preparation and the upload SSM handler.
@@ -4670,13 +4670,13 @@ index e218f718..f0244484 100755
  identified = False
  deserialized_prints = []
 -- 
-2.56.0
+2.56.1
 
 
-From 65a279785c15d0900964effeab8d465a6d1e9dbe Mon Sep 17 00:00:00 2001
+From d961089a8219f2b24e9e4faa1ae458f9225f726a Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Wed, 8 Jul 2026 19:19:00 +0200
-Subject: [PATCH 18/39] crfpmoc: Ensure verify and identify result prints match
+Subject: [PATCH 18/40] crfpmoc: Ensure verify and identify result prints match
  the enrolled print
 
 The verify and identify result prints returned to the caller had empty
@@ -5010,13 +5010,13 @@ index f0244484..b31921bc 100755
  identified = False
  deserialized_prints = []
 -- 
-2.56.0
+2.56.1
 
 
-From 7b2e2bf00578638952d99d0ba4d3beef9c05c6a8 Mon Sep 17 00:00:00 2001
+From 4ef788af4c9cf4c1ee80d347ec4032a4acd4e24b Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Thu, 9 Jul 2026 01:14:32 +0200
-Subject: [PATCH 19/39] crfpmoc: Only include the template into the print data
+Subject: [PATCH 19/40] crfpmoc: Only include the template into the print data
 
 The only value that we can use to identify uniquely the print is the
 template itself, that we can download from the device after enroll.
@@ -5205,13 +5205,13 @@ index 78a76d01..69f95555 100644
                    fpi_device_verify_report (device, FPI_MATCH_SUCCESS, print, NULL);
                  }
 -- 
-2.56.0
+2.56.1
 
 
-From 3e91b6cf8ecdd8bf9206dd3ee2236ab238851500 Mon Sep 17 00:00:00 2001
+From 3f4cfa7b68751687ad648ed46141787ce72de072 Mon Sep 17 00:00:00 2001
 From: Felix <felix@niederer.dev>
 Date: Tue, 7 Jul 2026 14:03:45 +0200
-Subject: [PATCH 20/39] crfpmoc: Refactor upload into SSM states and rename
+Subject: [PATCH 20/40] crfpmoc: Refactor upload into SSM states and rename
  frame to template
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -6224,13 +6224,13 @@ index f158af01..e68c1b99 100644
  CROS_EC_DEV_IOCXCMD_V2 4 000000000204000004000000040000000000000080000000
 +CROS_EC_DEV_IOCXCMD_V2 4 000000000204000004000000040000000000000000000000
 -- 
-2.56.0
+2.56.1
 
 
-From 93ecd0c4b85ab9084fe063ca0ef725d026cb2799 Mon Sep 17 00:00:00 2001
+From b11a72cfadd8e81ebdd71c26146abf6a68432284 Mon Sep 17 00:00:00 2001
 From: Felix <felix@niederer.dev>
 Date: Tue, 7 Jul 2026 14:03:45 +0200
-Subject: [PATCH 21/39] crfpmoc: Improve robustness of template operations
+Subject: [PATCH 21/40] crfpmoc: Improve robustness of template operations
 
 Handle missing templates gracefully, add debug logging, workaround
 firmware ec_max_outsize issues, fix GVariant byte-array
@@ -6368,13 +6368,13 @@ index e68c1b99..edc27775 100644
  CROS_EC_DEV_IOCXCMD_V2 5156 0000000004040000080000002414000000000000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223
  CROS_EC_DEV_IOCXCMD_V2 8 00000000090400000000000008000000000000000100000009000000
 -- 
-2.56.0
+2.56.1
 
 
-From 6d6b84e12ae93fe8e2e3f680be60b794064e4c09 Mon Sep 17 00:00:00 2001
+From b461fb1ac6dd56e44d9f0cd005b0e933bc53eb34 Mon Sep 17 00:00:00 2001
 From: mevans <mevans@isilon.com>
 Date: Thu, 22 May 2025 16:39:24 -0400
-Subject: [PATCH 22/39] crfpmoc: Improve debug logging
+Subject: [PATCH 22/40] crfpmoc: Improve debug logging
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -6603,13 +6603,13 @@ index 1aac5851..ecd8c9b9 100644
   * Host command response codes (16-bit).
   */
 -- 
-2.56.0
+2.56.1
 
 
-From 8a05b014670cc1dadc3d7c4792a56dd20fdb0fdc Mon Sep 17 00:00:00 2001
+From 7561f849d04c14b00a9906e87e6cfb2719f48d9a Mon Sep 17 00:00:00 2001
 From: mevans <mevans@isilon.com>
 Date: Thu, 22 May 2025 16:39:24 -0400
-Subject: [PATCH 23/39] crfpmoc: Clear device state before verify/identify
+Subject: [PATCH 23/40] crfpmoc: Clear device state before verify/identify
  template upload
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -7060,13 +7060,13 @@ index edc27775..54e1aa6d 100644
 +CROS_EC_DEV_IOCXCMD_V2 4 000000000204000004000000040000000000000000000000
 +CROS_EC_DEV_IOCXCMD_V2 4 000000000204000004000000040000000000000000000000
 -- 
-2.56.0
+2.56.1
 
 
-From 3896b8c7f811e78cbf8a9c0239f7153d0f6ee5eb Mon Sep 17 00:00:00 2001
+From d5431a0023415e3a20c7be7782820c18e19abcff Mon Sep 17 00:00:00 2001
 From: mikee512 <mike.67.442@gmail.com>
 Date: Fri, 23 May 2025 14:52:21 -0400
-Subject: [PATCH 24/39] crfpmoc: Support generating the umockdev ioctl
+Subject: [PATCH 24/40] crfpmoc: Support generating the umockdev ioctl
  recording
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -7730,13 +7730,13 @@ index 92dd7246..e00f1928 100644
 +A: vendor=0x8086\n
  
 -- 
-2.56.0
+2.56.1
 
 
-From f29256fbff50f225d72f8dc80a687ef49b319bfb Mon Sep 17 00:00:00 2001
+From f89f49729d6ca9e3807b7734fbb2a57d9a38eabd Mon Sep 17 00:00:00 2001
 From: mikee512 <mike.67.442@gmail.com>
 Date: Sat, 24 May 2025 15:26:16 -0400
-Subject: [PATCH 25/39] crfpmoc: Remove finger hack
+Subject: [PATCH 25/40] crfpmoc: Remove finger hack
 
 ---
  libfprint/drivers/crfpmoc/crfpmoc.c | 49 +++----------------
@@ -8099,13 +8099,13 @@ index e00f1928..c12ab82a 100644
  A: power_state=D3hot\n
  A: resource=0x000000007ff55000 0x000000007ff55fff 0x0000000000140204\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n
 -- 
-2.56.0
+2.56.1
 
 
-From 4e902b9fcdecb7c158869772b66cd9b2e7b11434 Mon Sep 17 00:00:00 2001
+From d980bbe5df6c145f62f2eba509af6b2d063e47e3 Mon Sep 17 00:00:00 2001
 From: mikee512 <mike.67.442@gmail.com>
 Date: Sat, 24 May 2025 15:26:16 -0400
-Subject: [PATCH 26/39] crfpmoc: Add events decoding debug code
+Subject: [PATCH 26/40] crfpmoc: Add events decoding debug code
 
 This does not do anything yet but it can be used to adjust the current
 SSM to send the events to the current action
@@ -8431,13 +8431,13 @@ index 0d222b2b..1272344c 100644
  {
    guint8 key_matrix[16];
 -- 
-2.56.0
+2.56.1
 
 
-From 178452bd4616fc08581a2e951a792faf2eaf155a Mon Sep 17 00:00:00 2001
+From e655d83bdf58c51ee3b7e0371da44e5cde69019e Mon Sep 17 00:00:00 2001
 From: mikee512 <mike.67.442@gmail.com>
 Date: Sun, 25 May 2025 14:52:05 -0400
-Subject: [PATCH 27/39] crfpmoc: Add clear before verify and make state
+Subject: [PATCH 27/40] crfpmoc: Add clear before verify and make state
  machines callable
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -9452,13 +9452,13 @@ index c12ab82a..a226e6bf 100644
  A: power_state=D3hot\n
  A: resource=0x000000007ff55000 0x000000007ff55fff 0x0000000000140204\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n
 -- 
-2.56.0
+2.56.1
 
 
-From c8f7290f5ebc86853230982cda14bfa7f34fde14 Mon Sep 17 00:00:00 2001
+From d301db3f9e962bbdc44e364a39dd811dcafc21bf Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Wed, 8 Jul 2026 15:45:13 +0200
-Subject: [PATCH 28/39] crfpmoc: Cancel the poll source on device cancel events
+Subject: [PATCH 28/40] crfpmoc: Cancel the poll source on device cancel events
 
 ---
  libfprint/drivers/crfpmoc/crfpmoc.c | 36 ++++++++++++++++++++++++++++-
@@ -9522,13 +9522,13 @@ index fd86bf1c..8150a937 100644
  }
  
 -- 
-2.56.0
+2.56.1
 
 
-From 3e5ba55e9415137d02cfc2cd5112026019a268c2 Mon Sep 17 00:00:00 2001
+From 7bb26d95cb9978ee8efdb8baaff4d97878e1b5cf Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Wed, 8 Jul 2026 16:22:24 +0200
-Subject: [PATCH 29/39] crfpmoc: Use GIO stream APIs for MKBP event polling
+Subject: [PATCH 29/40] crfpmoc: Use GIO stream APIs for MKBP event polling
 
 Replace the raw file descriptor read and manual cancellable source
 handling with GIO's pollable input stream. This lets GIO handle
@@ -9702,13 +9702,13 @@ index 8150a937..f6809589 100644
    /* Is it ok to call the state machine from here ? If not make sure we exit first */
    fpi_ssm_jump_to_state_delayed (data->parent_ssm, data->timeout_state, 1);
 -- 
-2.56.0
+2.56.1
 
 
-From d9a6c14c07d808d51a254d434599d21393245126 Mon Sep 17 00:00:00 2001
+From 6a07c6ec36886cdfd46847415388470e40dc5c14 Mon Sep 17 00:00:00 2001
 From: mikee512 <mike.67.442@gmail.com>
 Date: Mon, 26 May 2025 15:53:40 -0400
-Subject: [PATCH 30/39] crfpmoc: Cache device capabilities in device struct
+Subject: [PATCH 30/40] crfpmoc: Cache device capabilities in device struct
 
 Store max_insize, max_outsize, max_templates, and template_size in
 the device struct rather than querying them repeatedly.
@@ -10497,13 +10497,13 @@ index a226e6bf..15524ac1 100644
  A: power_state=D3hot\n
  A: resource=0x000000007ff55000 0x000000007ff55fff 0x0000000000140204\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n0x0000000000000000 0x0000000000000000 0x0000000000000000\n
 -- 
-2.56.0
+2.56.1
 
 
-From 99349705a1ecf33e36277e0850dd2538eb034746 Mon Sep 17 00:00:00 2001
+From f87faada29f81619b6b83cccccc7db4881fa34e3 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 10 Jul 2026 04:38:19 +0200
-Subject: [PATCH 31/39] crfpmoc: Simplify verification and identification code
+Subject: [PATCH 31/40] crfpmoc: Simplify verification and identification code
  path
 
 ---
@@ -10706,13 +10706,13 @@ index f0fea47d..3611ae5d 100644
  
  static void
 -- 
-2.56.0
+2.56.1
 
 
-From 165f22e9263df9040165ee5fbe8c2804d165868e Mon Sep 17 00:00:00 2001
+From d1c81e829d5e1a33378a8534db3d48e8410b6ce9 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 10 Jul 2026 15:46:04 +0200
-Subject: [PATCH 32/39] crfpmoc: Add fully async transfer implementation
+Subject: [PATCH 32/40] crfpmoc: Add fully async transfer implementation
 
 We were doing ioctl's in the main thread, this is not something we want
 in any libfprint driver, so add some transfers utility and use it for
@@ -13971,13 +13971,13 @@ index 65eaff05..402cd43b 100644
      'vfs101' : files('drivers/vfs101.c'),
      'vfs301' : files(
 -- 
-2.56.0
+2.56.1
 
 
-From 38596fe77acb123452bc367c422fab25da9816b1 Mon Sep 17 00:00:00 2001
+From 5d11b30a0487ec9a7e2c4a6502cdb0eda51030d7 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 10 Jul 2026 16:00:09 +0200
-Subject: [PATCH 33/39] crfpmoc: Get and use payload sizes from the device
+Subject: [PATCH 33/40] crfpmoc: Get and use payload sizes from the device
 
 ---
  libfprint/drivers/crfpmoc/crfpmoc.c | 94 +++++++++++++++++++++++------
@@ -14184,13 +14184,13 @@ index ab5d53e5..1c595adb 100644
  
    switch (fpi_ssm_get_cur_state (ssm))
 -- 
-2.56.0
+2.56.1
 
 
-From 975163a88d968ca09da0d56ce7abd99fc7dc33e4 Mon Sep 17 00:00:00 2001
+From 70809f44a433c0da4279207c018a722b508101d8 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 10 Jul 2026 16:07:21 +0200
-Subject: [PATCH 34/39] crfpmoc: Check storage space before enrolling
+Subject: [PATCH 34/40] crfpmoc: Check storage space before enrolling
 
 ---
  libfprint/drivers/crfpmoc/crfpmoc.c | 56 +++++++++++++++++++++++++++++
@@ -14304,13 +14304,13 @@ index aa04729d..bade483e 100644
  CROS_EC_DEV_IOCXCMD_V2 0 0100000006040000240000000000000000000000
  CROS_EC_DEV_IOCXCMD_V2 0 0100000006040000240000000000000010000000
 -- 
-2.56.0
+2.56.1
 
 
-From b65a1d1ca9e60b09946034a0d0d92153e68d102a Mon Sep 17 00:00:00 2001
+From 9934893850e43d6160f1bf7e18a5dcdcecd16d45 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 10 Jul 2026 16:49:36 +0200
-Subject: [PATCH 35/39] tests/crfpmoc: Use a more complex test scenario
+Subject: [PATCH 35/40] tests/crfpmoc: Use a more complex test scenario
 
 ---
  tests/crfpmoc/custom.ioctl | 286 +++++++++++++++++++++++++++++++++----
@@ -14798,13 +14798,13 @@ index b31921bc..a688b99b 100755
  d.clear_storage_sync()
  print("clear done")
 -- 
-2.56.0
+2.56.1
 
 
-From ef2a723451190fa090b34182d1d1158b203a60cf Mon Sep 17 00:00:00 2001
+From df3c9a30a7e047a546e75768b0e9d23801aa7b8f Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
 Date: Fri, 10 Jul 2026 17:43:49 +0200
-Subject: [PATCH 36/39] crfpmoc: Randomize the context and seed values
+Subject: [PATCH 36/40] crfpmoc: Randomize the context and seed values
 
 ---
  libfprint/drivers/crfpmoc/crfpmoc.c | 37 +++++++++++++++++++++++++++--
@@ -14926,13 +14926,13 @@ index 13e22c23..2bc31831 100644
  /* constants defining the 'offset' field which also contains the frame index */
  #define CRFPMOC_FP_FRAME_INDEX_SHIFT 28
 -- 
-2.56.0
+2.56.1
 
 
-From 223ddb27752c92361cea513ee4bca636a7d1570f Mon Sep 17 00:00:00 2001
+From 938998d85cf55ac5bc5e0a97c6c09224768e043c Mon Sep 17 00:00:00 2001
 From: shimon <137411+shimon@users.noreply.github.com>
 Date: Tue, 17 Nov 2026 08:09:25 -0500
-Subject: [PATCH 37/39] crfpmoc: Accept the FP_MODE response everywhere
+Subject: [PATCH 37/40] crfpmoc: Accept the FP_MODE response everywhere
 
 FP_MODE always returns struct ec_response_fp_mode (4 bytes). Requesting
 it with insize 0 makes cros-ec-spi reject the reply ("packet too long
@@ -14983,13 +14983,13 @@ index eed034fa..224a0299 100644
                                        crfpmoc_clear_storage_cb, ssm);
        break;
 -- 
-2.56.0
+2.56.1
 
 
-From ef50343cd75f56396ecffcd31e8ecf779e7bcdaa Mon Sep 17 00:00:00 2001
+From 391098570a0360c5f6bf620fa54f6532016e0a96 Mon Sep 17 00:00:00 2001
 From: shimon <137411+shimon@users.noreply.github.com>
 Date: Tue, 17 Nov 2026 08:14:36 -0500
-Subject: [PATCH 38/39] crfpmoc: Fix the pollable source callback signature
+Subject: [PATCH 38/40] crfpmoc: Fix the pollable source callback signature
 
 g_pollable_input_stream_create_source() sources call a
 GPollableSourceFunc (GObject *stream, gpointer user_data). The callback
@@ -15024,13 +15024,13 @@ index 224a0299..24d65f55 100644
  }
  
 -- 
-2.56.0
+2.56.1
 
 
-From d5531923cb935c11f29dd99826872c28ba43155c Mon Sep 17 00:00:00 2001
+From 74271c40c276aeeec6f4096cb232b5f36321f6f0 Mon Sep 17 00:00:00 2001
 From: shimon <137411+shimon@users.noreply.github.com>
 Date: Tue, 17 Nov 2026 08:35:40 -0500
-Subject: [PATCH 39/39] crfpmoc: Keep the seed and context across restarts
+Subject: [PATCH 39/40] crfpmoc: Keep the seed and context across restarts
 
 The FPMCU derives the template encryption key from the seed and accepts
 a seed only once per FPMCU boot. With a fresh random seed every time
@@ -15137,5 +15137,341 @@ index 24d65f55..0bf128b7 100644
  }
  
 -- 
-2.56.0
+2.56.1
+
+
+From 75b4e46a55d88386ad6a78621293095af1fb6893 Mon Sep 17 00:00:00 2001
+From: shimon <137411+shimon@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 15:58:43 -0500
+Subject: [PATCH 40/40] crfpmoc: Support FP_INFO versions 2 and 3
+
+Newer FPMCU firmware no longer answers version 1 of EC_CMD_FP_INFO, so
+opening the device failed with INVALID_VERSION (seen on SCREEBO with
+buccaneer_v2.0.30480). Try version 1 first, then 3 and 2, and keep using
+the one that worked. Trying 1 first keeps the recorded test valid.
+
+template_size is 32 bits in every version, so stop truncating it to 16.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+---
+ .../drivers/crfpmoc/crfpmoc-ec-transfer.c     |   2 +
+ .../drivers/crfpmoc/crfpmoc-ec-transfer.h     |   1 +
+ libfprint/drivers/crfpmoc/crfpmoc.c           | 117 ++++++++++++++----
+ libfprint/drivers/crfpmoc/crfpmoc.h           |  34 +++++
+ 4 files changed, 129 insertions(+), 25 deletions(-)
+
+diff --git a/libfprint/drivers/crfpmoc/crfpmoc-ec-transfer.c b/libfprint/drivers/crfpmoc/crfpmoc-ec-transfer.c
+index 4b9584f1..d84a3229 100644
+--- a/libfprint/drivers/crfpmoc/crfpmoc-ec-transfer.c
++++ b/libfprint/drivers/crfpmoc/crfpmoc-ec-transfer.c
+@@ -102,6 +102,8 @@ do_ioctl_xcmd (CrfpMocEcTransfer                 *transfer,
+       return -1;
+     }
+ 
++  transfer->ec_result = s_cmd->result;
++
+   if (s_cmd->result != EC_RES_SUCCESS)
+     {
+       g_set_error (error,
+diff --git a/libfprint/drivers/crfpmoc/crfpmoc-ec-transfer.h b/libfprint/drivers/crfpmoc/crfpmoc-ec-transfer.h
+index dc70b56c..b7376513 100644
+--- a/libfprint/drivers/crfpmoc/crfpmoc-ec-transfer.h
++++ b/libfprint/drivers/crfpmoc/crfpmoc-ec-transfer.h
+@@ -37,6 +37,7 @@ typedef struct _CrfpMocEcTransfer
+   int   outsize;
+   void *indata;                /* owned, allocated to insize */
+   int   insize;
++  int   ec_result;              /* EC result code, set once the command ran */
+ 
+   /* For CRFPMOC_CROS_EC_DEV_IOCEVENTMASK_V2 */
+   unsigned long event_mask;
+diff --git a/libfprint/drivers/crfpmoc/crfpmoc.c b/libfprint/drivers/crfpmoc/crfpmoc.c
+index 0bf128b7..b772f70f 100644
+--- a/libfprint/drivers/crfpmoc/crfpmoc.c
++++ b/libfprint/drivers/crfpmoc/crfpmoc.c
+@@ -38,7 +38,8 @@ struct _FpiDeviceCrfpMoc
+   guint16  max_insize;
+   guint16  max_outsize;
+   guint16  max_templates;
+-  guint16  template_size;
++  guint32  template_size;
++  int      fp_info_version;
+ 
+   guint8   seed[CRFPMOC_FP_CONTEXT_TPM_BYTES];
+   guint8   context[CRFPMOC_FP_CONTEXT_USERID_BYTES];
+@@ -735,6 +736,66 @@ crfpmoc_clear_storage_cb (CrfpMocEcTransfer *transfer, GAsyncResult *res, gpoint
+     }
+ }
+ 
++/* The FP_INFO version to use is settled when the device is opened: version 1
++ * first, then the newer ones that replaced it in later FPMCU firmware.
++ */
++static CrfpMocEcTransfer *
++crfpmoc_new_fp_info_transfer (FpDevice *device)
++{
++  FpiDeviceCrfpMoc *self = FPI_DEVICE_CRFPMOC (device);
++  int insize;
++
++  switch (self->fp_info_version)
++    {
++    case 3:
++      insize = sizeof (struct crfpmoc_ec_response_fp_info_v2) +
++               CRFPMOC_FP_MAX_CAPTURE_TYPES * CRFPMOC_FP_IMAGE_PARAMS_SIZE_V3;
++      break;
++
++    case 2:
++      insize = sizeof (struct crfpmoc_ec_response_fp_info_v2) +
++               CRFPMOC_FP_MAX_CAPTURE_TYPES * CRFPMOC_FP_IMAGE_PARAMS_SIZE_V2;
++      break;
++
++    default:
++      insize = sizeof (struct crfpmoc_ec_response_fp_info);
++      break;
++    }
++
++  return crfpmoc_ec_transfer_new_cmd (device, CRFPMOC_EC_CMD_FP_INFO,
++                                      self->fp_info_version, NULL, 0, insize);
++}
++
++/* Bring a response of any version into the version 1 layout. The image
++ * details are only logged, so they are left at zero for newer versions.
++ */
++static void
++crfpmoc_read_fp_info (CrfpMocEcTransfer                  *transfer,
++                      struct crfpmoc_ec_response_fp_info *info)
++{
++  struct crfpmoc_ec_response_fp_info_v2 v2;
++
++  if (transfer->version < 2)
++    {
++      memcpy (info, transfer->indata, sizeof (*info));
++      return;
++    }
++
++  memcpy (&v2, transfer->indata, sizeof (v2));
++  *info = (struct crfpmoc_ec_response_fp_info) {
++    .vendor_id = v2.sensor_info.vendor_id,
++    .product_id = v2.sensor_info.product_id,
++    .model_id = v2.sensor_info.model_id,
++    .version = v2.sensor_info.version,
++    .errors = v2.sensor_info.errors,
++    .template_size = v2.template_info.template_size,
++    .template_max = v2.template_info.template_max,
++    .template_valid = v2.template_info.template_valid,
++    .template_dirty = v2.template_info.template_dirty,
++    .template_version = v2.template_info.template_version,
++  };
++}
++
+ /* Parse the device info response, vendor, version, etc. Get the state
+  * of the loaded templates and how many can be loaded as well as the
+  * size of templates. All templates have the same size on a given device.
+@@ -742,7 +803,7 @@ crfpmoc_clear_storage_cb (CrfpMocEcTransfer *transfer, GAsyncResult *res, gpoint
+ static gboolean
+ crfpmoc_parse_fp_info (struct crfpmoc_ec_response_fp_info *r,
+                        guint16                            *max_templates,
+-                       guint16                            *template_size,
++                       guint32                            *template_size,
+                        GError                            **error)
+ {
+   gchar vendor[5];
+@@ -968,18 +1029,27 @@ crfpmoc_open_fp_info_cb (CrfpMocEcTransfer *transfer, GAsyncResult *res, gpointe
+   FpiSsm *ssm = user_data;
+   FpDevice *device = fpi_ssm_get_device (ssm);
+   FpiDeviceCrfpMoc *self = FPI_DEVICE_CRFPMOC (device);
+-  struct crfpmoc_ec_response_fp_info *info;
++  struct crfpmoc_ec_response_fp_info info;
+ 
+   if (!crfpmoc_ec_transfer_submit_finish (res, &error))
+     {
++      if (transfer->ec_result == EC_RES_INVALID_VERSION && transfer->version != 2)
++        {
++          self->fp_info_version = transfer->version == 1 ? 3 : 2;
++          fp_dbg ("FP_INFO version %d not supported, trying version %d",
++                  transfer->version, self->fp_info_version);
++          fpi_ssm_jump_to_state (ssm, OPEN_GET_FP_INFO);
++          return;
++        }
++
+       g_prefix_error_literal (&error, "Failed to get max templates and templates size: ");
+       fpi_ssm_mark_failed (ssm, g_steal_pointer (&error));
+       return;
+     }
+ 
+-  info = (struct crfpmoc_ec_response_fp_info *) transfer->indata;
++  crfpmoc_read_fp_info (transfer, &info);
+ 
+-  if (!crfpmoc_parse_fp_info (info, &self->max_templates,
++  if (!crfpmoc_parse_fp_info (&info, &self->max_templates,
+                               &self->template_size, &error))
+     {
+       g_prefix_error_literal (&error, "Failed to get max templates and templates size: ");
+@@ -1005,8 +1075,7 @@ crfpmoc_open_run_state (FpiSsm *ssm, FpDevice *device)
+       break;
+ 
+     case OPEN_GET_FP_INFO:
+-      transfer = crfpmoc_ec_transfer_new_cmd (device, CRFPMOC_EC_CMD_FP_INFO, 1,
+-                                              NULL, 0, sizeof (struct crfpmoc_ec_response_fp_info));
++      transfer = crfpmoc_new_fp_info_transfer (device);
+       crfpmoc_ec_transfer_submit_cmd (transfer, fpi_device_get_cancellable (device),
+                                       crfpmoc_open_fp_info_cb, ssm);
+       break;
+@@ -1133,6 +1202,7 @@ crfpmoc_open (FpDevice *device)
+     }
+ 
+   crfpmoc_init_keys (self);
++  self->fp_info_version = 1;
+ 
+   g_assert (self->task_ssm == NULL);
+   self->task_ssm = fpi_ssm_new (device, crfpmoc_open_run_state, OPEN_STATES);
+@@ -1212,7 +1282,7 @@ crfpmoc_commit_fp_info_cb (CrfpMocEcTransfer *transfer, GAsyncResult *res, gpoin
+   FpiDeviceCrfpMoc *self = FPI_DEVICE_CRFPMOC (device);
+   DownloadData *ddata;
+   FpiSsm *sub;
+-  struct crfpmoc_ec_response_fp_info *info;
++  struct crfpmoc_ec_response_fp_info info;
+   guint16 enrolled_templates;
+ 
+   if (!crfpmoc_ec_transfer_submit_finish (res, &error))
+@@ -1223,8 +1293,8 @@ crfpmoc_commit_fp_info_cb (CrfpMocEcTransfer *transfer, GAsyncResult *res, gpoin
+       return;
+     }
+ 
+-  info = (struct crfpmoc_ec_response_fp_info *) transfer->indata;
+-  enrolled_templates = info->template_valid;
++  crfpmoc_read_fp_info (transfer, &info);
++  enrolled_templates = info.template_valid;
+   fp_dbg ("Number of enrolled templates is: %d", enrolled_templates);
+ 
+   if (enrolled_templates == 0)
+@@ -1255,7 +1325,7 @@ crfpmoc_verify_fp_info_cb (CrfpMocEcTransfer *transfer, GAsyncResult *res, gpoin
+   CrfpMocEcTransfer *stats_transfer;
+   FpiSsm *ssm = user_data;
+   FpDevice *device = fpi_ssm_get_device (ssm);
+-  struct crfpmoc_ec_response_fp_info *info;
++  struct crfpmoc_ec_response_fp_info info;
+   guint16 enrolled_templates;
+ 
+   if (!crfpmoc_ec_transfer_submit_finish (res, &error))
+@@ -1264,8 +1334,8 @@ crfpmoc_verify_fp_info_cb (CrfpMocEcTransfer *transfer, GAsyncResult *res, gpoin
+       return;
+     }
+ 
+-  info = (struct crfpmoc_ec_response_fp_info *) transfer->indata;
+-  enrolled_templates = info->template_valid;
++  crfpmoc_read_fp_info (transfer, &info);
++  enrolled_templates = info.template_valid;
+ 
+   fp_dbg ("handle_verify_check: enrolled templates: %d", enrolled_templates);
+ 
+@@ -1474,8 +1544,7 @@ handle_enroll_commit (FpiSsm *ssm)
+   FpDevice *device = fpi_ssm_get_device (ssm);
+   CrfpMocEcTransfer *transfer;
+ 
+-  transfer = crfpmoc_ec_transfer_new_cmd (device, CRFPMOC_EC_CMD_FP_INFO, 1,
+-                                          NULL, 0, sizeof (struct crfpmoc_ec_response_fp_info));
++  transfer = crfpmoc_new_fp_info_transfer (device);
+   crfpmoc_ec_transfer_submit_cmd (transfer, fpi_device_get_cancellable (device),
+                                   crfpmoc_commit_fp_info_cb, ssm);
+ }
+@@ -1485,7 +1554,7 @@ crfpmoc_enroll_capacity_cb (CrfpMocEcTransfer *transfer, GAsyncResult *res, gpoi
+ {
+   g_autoptr(GError) error = NULL;
+   FpiSsm *ssm = user_data;
+-  struct crfpmoc_ec_response_fp_info *info;
++  struct crfpmoc_ec_response_fp_info info;
+ 
+   if (!crfpmoc_ec_transfer_submit_finish (res, &error))
+     {
+@@ -1493,18 +1562,18 @@ crfpmoc_enroll_capacity_cb (CrfpMocEcTransfer *transfer, GAsyncResult *res, gpoi
+       return;
+     }
+ 
+-  info = (struct crfpmoc_ec_response_fp_info *) transfer->indata;
++  crfpmoc_read_fp_info (transfer, &info);
+   fp_dbg ("handle_enroll_check_capacity: enrolled %d of %d templates",
+-          info->template_valid, info->template_max);
++          info.template_valid, info.template_max);
+ 
+-  if (info->template_max != 0 && info->template_valid >= info->template_max)
++  if (info.template_max != 0 && info.template_valid >= info.template_max)
+     {
+       fpi_ssm_mark_failed (ssm,
+                            fpi_device_error_new_msg (FP_DEVICE_ERROR_DATA_FULL,
+                                                      "On-device storage is full "
+                                                      "(%d of %d templates enrolled)",
+-                                                     info->template_valid,
+-                                                     info->template_max));
++                                                     info.template_valid,
++                                                     info.template_max));
+       return;
+     }
+ 
+@@ -1517,8 +1586,7 @@ handle_enroll_check_capacity (FpiSsm *ssm)
+   FpDevice *device = fpi_ssm_get_device (ssm);
+   CrfpMocEcTransfer *transfer;
+ 
+-  transfer = crfpmoc_ec_transfer_new_cmd (device, CRFPMOC_EC_CMD_FP_INFO, 1,
+-                                          NULL, 0, sizeof (struct crfpmoc_ec_response_fp_info));
++  transfer = crfpmoc_new_fp_info_transfer (device);
+   crfpmoc_ec_transfer_submit_cmd (transfer, fpi_device_get_cancellable (device),
+                                   crfpmoc_enroll_capacity_cb, ssm);
+ }
+@@ -1766,8 +1834,7 @@ handle_verify_check (FpiSsm *ssm)
+   FpDevice *device = fpi_ssm_get_device (ssm);
+   CrfpMocEcTransfer *transfer;
+ 
+-  transfer = crfpmoc_ec_transfer_new_cmd (device, CRFPMOC_EC_CMD_FP_INFO, 1,
+-                                          NULL, 0, sizeof (struct crfpmoc_ec_response_fp_info));
++  transfer = crfpmoc_new_fp_info_transfer (device);
+   crfpmoc_ec_transfer_submit_cmd (transfer, fpi_device_get_cancellable (device),
+                                   crfpmoc_verify_fp_info_cb, ssm);
+ }
+diff --git a/libfprint/drivers/crfpmoc/crfpmoc.h b/libfprint/drivers/crfpmoc/crfpmoc.h
+index 2bc31831..b0ed711b 100644
+--- a/libfprint/drivers/crfpmoc/crfpmoc.h
++++ b/libfprint/drivers/crfpmoc/crfpmoc.h
+@@ -242,6 +242,40 @@ struct crfpmoc_ec_response_fp_info
+   guint32 template_version; /* version of the template format */
+ } __attribute__((packed));
+ 
++/* Versions 2 and 3 of the FP_INFO response split the sensor, template and image
++ * details, and end with one image description per capture type. Newer FPMCU
++ * firmware only answers these. The driver needs only the parts they share.
++ */
++struct crfpmoc_fp_sensor_info
++{
++  guint32 vendor_id;
++  guint32 product_id;
++  guint32 model_id;
++  guint32 version;
++  guint16 num_capture_types;
++  guint16 errors;
++} __attribute__((packed));
++
++struct crfpmoc_fp_template_info
++{
++  guint32 template_size;    /* max template size in bytes */
++  guint16 template_max;     /* maximum number of fingers/templates */
++  guint16 template_valid;   /* number of valid fingers/templates */
++  guint32 template_dirty;   /* bitmap of templates with MCU side changes */
++  guint32 template_version; /* version of the template format */
++} __attribute__((packed));
++
++struct crfpmoc_ec_response_fp_info_v2
++{
++  struct crfpmoc_fp_sensor_info   sensor_info;
++  struct crfpmoc_fp_template_info template_info;
++  /* Followed by up to CRFPMOC_FP_MAX_CAPTURE_TYPES image descriptions */
++} __attribute__((packed));
++
++#define CRFPMOC_FP_MAX_CAPTURE_TYPES 10
++#define CRFPMOC_FP_IMAGE_PARAMS_SIZE_V2 16
++#define CRFPMOC_FP_IMAGE_PARAMS_SIZE_V3 20
++
+ /* Note: used in crfpmoc_ec_response_get_next_data_v1 */
+ struct crfpmoc_ec_response_motion_sense_fifo_info
+ {
+-- 
+2.56.1
 

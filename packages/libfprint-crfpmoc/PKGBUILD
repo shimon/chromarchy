@@ -5,17 +5,19 @@
 # crfpmoc-v1.94.100.patch = the 36 commits of libfprint MR !512
 # (https://gitlab.freedesktop.org/libfprint/libfprint/-/merge_requests/512,
 # source branch Xelef2000/libfprint feature/crfpmoc @ 5644259), rebased onto
-# v1.94.100 without conflicts, plus three fixes found on REDRIX:
+# v1.94.100 without conflicts, plus fixes found on REDRIX (1-3) and SCREEBO (4):
 #   1. FP_MODE requested with no room for its 4-byte reply: cros-ec-spi rejects
 #      it (EMSGSIZE), so enroll fails at once.
 #   2. Wrong GPollableSourceFunc signature: fprintd crashes on the first event.
 #   3. A new random seed on every start: enrolled prints stop working after a
 #      reboot. The seed/context are now kept in /var/lib/fprint/crfpmoc-keys.
+#   4. Newer FPMCU firmware rejects version 1 of FP_INFO (INVALID_VERSION), so the
+#      device could not be opened. Fall back to versions 3 and 2.
 # Regenerate: git format-patch --stdout v1.94.100..HEAD > crfpmoc-v1.94.100.patch
 
 pkgname=libfprint-crfpmoc
 pkgver=1.94.100
-pkgrel=4
+pkgrel=5
 pkgdesc="Library for fingerprint readers, with the ChromeOS FPMCU (crfpmoc) driver from MR !512"
 url="https://gitlab.freedesktop.org/libfprint/libfprint/-/merge_requests/512"
 arch=(x86_64)
@@ -28,7 +30,7 @@ conflicts=(libfprint)
 source=("libfprint::git+https://gitlab.freedesktop.org/libfprint/libfprint.git#commit=80a4b5ec612892c5c056c48dddaa561452cf37ec"
         crfpmoc-v1.94.100.patch)
 sha256sums=('SKIP'
-            '3a87b73a9a941b0179a8ee9a487b2b30254cc9ee37685f568960d914c3201740')
+            '7cd4c7c8d9942c28cd29f5099c6988ed1dd371332db847f11dfbfbe6a59c3829')
 
 prepare() {
   cd libfprint
