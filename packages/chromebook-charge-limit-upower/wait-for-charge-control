@@ -1,0 +1,25 @@
+#!/bin/bash
+# Run before upowerd starts (upower.service.d/10-chromebook-charge-limit.conf).
+#
+# UPower decides whether a battery supports a charge limit once, when it first sees
+# the battery, from the udev property CHARGE_LIMIT. udev only sets that property if
+# charge_control_end_threshold exists when it handles the battery's event. On
+# Chromebooks cros-charge-control adds that file later, so the property is missing.
+#
+# Wait up to 5 seconds for the file, then have udev look at the battery again.
+# Never stops upower from starting.
+B=${BATTERY_PATH:-/sys/class/power_supply/BAT0}
+
+[ -d "$B" ] || exit 0
+for ((i = 0; i < 50; i++)); do
+  [ -e "$B/charge_control_end_threshold" ] && break
+  sleep 0.1
+done
+if [ ! -e "$B/charge_control_end_threshold" ]; then
+  echo "No charge limit support appeared on $B; starting UPower without it"
+  exit 0
+fi
+if ! udevadm info --query=property --path="$B" | grep -q '^CHARGE_LIMIT='; then
+  timeout 5 udevadm trigger --action=change --settle "$B" || echo "udev did not refresh $B in time"
+fi
+exit 0

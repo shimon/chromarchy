@@ -1,0 +1,22 @@
+{
+  "id": "charge-limit-upower",
+  "title": "Battery widget can set the charge limit (UPower waits for the charge driver)",
+  "feature": "charge_control",
+  "kind": "repair",
+  "status": "experimental",
+  "priority": 50,
+  "applies_to": {
+    "tags": [
+      "cros_charge_control"
+    ]
+  },
+  "package_dir": "packages/chromebook-charge-limit-upower",
+  "packages": [
+    "chromebook-charge-limit-upower"
+  ],
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": [],
+  "description": "UPower checks once, at startup, whether the battery supports a charge limit. When it starts before the ChromeOS EC charge driver it decides there is no support, and Omarchy's battery widget shows a limit it cannot change. This makes UPower wait for the driver (5 seconds at most) so the widget's switch and its charge-to-100%-once option work. If UPower had the limit saved as on, charging stops at 80 % from then on; turn it off in the widget to charge fully.",
+  "credits": []
+}

@@ -19,6 +19,6 @@
   "verified_on": [
     "redrix"
   ],
-  "description": "Uses the kernel's cros-charge-control driver to keep the battery between 75 and 80 %, which extends its life on a laptop that is mostly plugged in. Edit /etc/chromebook-charge-limit.conf to change the window; removing the fix restores charging to 100 %.",
+  "description": "Uses the kernel's cros-charge-control driver to keep the battery between 75 and 80 %, which extends its life on a laptop that is mostly plugged in. Edit /etc/chromebook-charge-limit.conf to change the window; removing the fix restores charging to 100 %. It sets the window again at every boot, so if the battery widget can set the limit (see charge-limit-upower), use the widget instead.",
   "credits": []
 }

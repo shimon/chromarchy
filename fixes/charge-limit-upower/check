@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Needed when the EC charge driver offers a limit but UPower says it does not. Read-only.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+
+if ! exists /sys/class/power_supply/BAT0/charge_control_end_threshold; then
+  echo "No charge limit support on BAT0"
+  exit 2
+fi
+case $(upower_limit_supported) in
+  true)
+    echo "UPower sees the charge limit, so the battery widget can set it"
+    exit 0 ;;
+  false)
+    if pkg_all_current "$(fix_json .package_dir)" chromebook-charge-limit-upower; then
+      echo "chromebook-charge-limit-upower is installed, but UPower still reports no charge limit: reboot"
+    else
+      echo "UPower started before the charge driver, so the battery widget cannot set the charge limit"
+    fi
+    exit 1 ;;
+  *)
+    echo "UPower does not report on charge limits here"
+    exit 2 ;;
+esac

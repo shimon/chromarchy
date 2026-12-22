@@ -44,7 +44,7 @@ jobs:
       matrix:
         package: [chromebook-audio, chromebook-speaker-guard, chromebook-thermald-guard, chromebook-camera,
                   chromebook-charge-limit, chromebook-hybrid-sleep, chromebook-gsc-firmware-mtl,
-                  chromebook-camera-ipu7-guard]
+                  chromebook-camera-ipu7-guard, chromebook-charge-limit-upower]
     steps:
       - name: Install build tools
         run: pacman -Syu --noconfirm --needed git namcap
