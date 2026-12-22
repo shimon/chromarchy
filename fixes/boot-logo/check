@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Needed when the firmware can show a custom logo and does not show ours. Read-only, no root.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+# shellcheck source=common.sh
+source "$(dirname "$0")/common.sh"
+
+if ! splash_supported; then
+  echo "This firmware has no custom logo setting; it needs MrChromebox 2609.0 or newer (chromarchy fix firmware)"
+  exit 2
+fi
+type=$(splash_var Type)
+mode=$(state_get mode)
+if [[ -z $mode ]]; then
+  if [[ $type == 01 ]]; then echo "Another custom boot logo is set; this replaces it, and revert puts it back"
+  else echo "The firmware shows its built-in logo"; fi
+  exit 1
+fi
+if [[ $mode == partial ]]; then
+  echo "Installing the logo did not finish; run the fix again, or revert it"
+  exit 1
+fi
+logo=$(state_get logo)
+if [[ $(sha256sum "$FIX_DIR/$logo" 2>/dev/null | cut -d' ' -f1) != "$(state_get sha256)" ]]; then
+  echo "A newer version of the logo is available"
+  exit 1
+fi
+if [[ $mode == manual ]]; then
+  if [[ $type == 01 ]]; then echo "The firmware is set to a custom logo"
+  else echo "Logo copied to the EFI partition. To finish: $MANUAL_STEPS"; fi
+  exit 0
+fi
+if [[ $type == 01 && $(splash_var Enable) == 01 && $(splash_var Path) == "$(state_get path)" ]]; then
+  echo "The firmware is set to show the Chromarchy logo"
+  exit 0
+fi
+echo "The firmware's logo setting was changed since this was applied"
+exit 1

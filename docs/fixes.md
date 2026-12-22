@@ -59,7 +59,7 @@ which give `have`, `readf` (reads through `CHROMARCHY_SYSROOT`), `say`, `as_root
 ## Rules
 
 - Files outside your home directory are only ever installed by packages, so `pacman -R` undoes them. Per-user files
-  are edited in place after `backup_file`.
+  are edited in place after `backup_file`. The one exception is `boot-logo`, below.
 - Third-party files are fetched at a pinned commit in the PKGBUILD, never copied into this repository, and listed
   in [NOTICE.md](../NOTICE.md) with their licence.
 - Never flash firmware, write the EC, change write protection or touch the bootloader. Never enable the AVS audio
@@ -74,3 +74,21 @@ which give `have`, `readf` (reads through `CHROMARCHY_SYSROOT`), `say`, `as_root
   If the probe runs a command from a package Omarchy may not have, guard it with `have`, report `unknown` when it
   is missing, and add the command, its package and why it is needed to `RECOMMENDED_TOOLS` in `lib/tools.sh`, so
   `check` warns about it and `chromarchy tools` offers to install it.
+
+## boot-logo
+
+`chromarchy fix boot-logo` replaces the coreboot rabbit at power-on. MrChromebox firmware 2609.0 and later can show a
+BMP from the EFI partition ("Boot Splash Settings" in its setup screen); the fix makes the same choice from Linux:
+
+1. It copies a logo that suits the screen to `EFI/BootSplash/logo.bmp` on the EFI partition, the file the firmware's
+   own import uses. pacman cannot own a file there, so the fix keeps what it replaced in its state directory.
+2. It sets the firmware's `BootSplashPath`, `BootSplashEnable` and `BootSplashType` EFI variables. These are settings,
+   like the boot order: nothing is flashed and the bootloader is untouched.
+
+`BootSplashPath` must name the disk exactly as the firmware does, so the fix takes the disk's part from the boot entry
+the firmware creates for it. If no entry, or more than one, fits, it does not guess: it leaves the settings alone and
+prints the steps to choose the file in the setup screen.
+
+If the firmware cannot read the file it shows its built-in logo and boots as usual. Windows shows the firmware's logo
+while it starts, so on a dual-boot machine the Chromarchy logo appears there too. `chromarchy revert boot-logo` puts
+back the previous settings and file. The images are made by `python3 tools/make-logo.py --boot`.

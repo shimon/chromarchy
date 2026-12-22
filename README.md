@@ -54,6 +54,10 @@ Each stage is also a subcommand:
 | `chromarchy context` | Machine facts, check results and kernel log lines for a coding agent | No |
 | `chromarchy update` | Pull the latest fixes and board data; your saved fixes stay on top, and ones merged upstream drop out | Only its own checkout |
 
+`chromarchy fix boot-logo` is an optional tweak that shows the Chromarchy logo at power-on instead of the coreboot
+rabbit, through the custom logo setting in MrChromebox firmware 2609.0 and later. It flashes nothing: see
+[docs/fixes.md](docs/fixes.md#boot-logo).
+
 Fixes live in `fixes/<id>/` and anything that installs files is a pacman package in `packages/`, built locally with
 `makepkg` so you can read every recipe. Third-party files are fetched at pinned commits; see [NOTICE.md](NOTICE.md).
 How to write a fix: [docs/fixes.md](docs/fixes.md).
@@ -79,7 +83,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | `schemas/` | JSON Schemas that CI validates boards and reports against |
 | `site/` | Static site generator; GitHub Pages deploys it on every push to `main` |
 | `docs/` | Design record ([design.md](docs/design.md)); not published on the site |
-| `tools/make-logo.py` | Generates the logo SVGs |
+| `tools/make-logo.py` | Generates the logo SVGs, and with `--boot` the firmware boot logo |
 | `AGENTS.md` | Instructions for coding agents doing "the chromarchy thing" |
 
 ## Credits
