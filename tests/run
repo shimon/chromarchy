@@ -894,5 +894,37 @@ else
   fail "keys: remove" "$(cat "$KH/hyprland.lua")"
 fi
 
+# --- root_ready: sudo's password prompt timing out -------------------------------------------
+# With no terminal nobody can come back to it, so it gives up after one try;
+# with sudo already cached it asks nothing. (The no-timeout retry prompt needs a
+# real terminal, so it is checked by hand.)
+RR=$WORK/root-ready
+mkdir -p "$RR"
+cat >"$RR/sudo" <<'EOS'
+#!/bin/bash
+echo "$*" >>"$RR_LOG"
+[[ $1 == -n ]] && exit "${RR_CACHED:-1}"
+echo "sudo: timed out reading password" >&2; exit 1
+EOS
+chmod +x "$RR/sudo"
+rr() { env -i PATH="$RR:/usr/bin:/bin" RR_LOG="$RR/log" RR_CACHED="${RR_CACHED:-1}" CHROMARCHY_HOME="$ROOT" \
+  setsid bash -c 'source "$CHROMARCHY_HOME/lib/common.sh"; root_ready' </dev/null >/dev/null 2>&1; }
+: >"$RR/log"
+if [[ $EUID == 0 ]]; then
+  skip "root_ready: gives up without a terminal" "running as root"
+elif ! rr && [[ $(grep -c '^-v' "$RR/log") == 1 ]]; then
+  pass "root_ready: gives up after one try without a terminal"
+else
+  fail "root_ready: no terminal" "$(cat "$RR/log")"
+fi
+: >"$RR/log"
+if [[ $EUID == 0 ]]; then
+  skip "root_ready: cached sudo asks nothing" "running as root"
+elif RR_CACHED=0 rr && ! grep -q '^-v' "$RR/log"; then
+  pass "root_ready: cached sudo asks nothing"
+else
+  fail "root_ready: cached sudo" "$(cat "$RR/log")"
+fi
+
 printf '\n%d passed, %d failed, %d skipped\n' "$passes" "$fails" "$skips"
 (( fails == 0 ))

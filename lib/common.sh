@@ -68,6 +68,38 @@ as_root() {
   if (( EUID == 0 )); then "$@"; else sudo "$@"; fi
 }
 
+# root_ready: make sure sudo has the password cached before a step that needs
+# root, so a long build is not thrown away when the user is away from the
+# keyboard. sudo's own password prompt times out (passwd_timeout, 5 minutes by
+# default); when it does, or the password is wrong three times, show a big
+# warning and wait with no time limit until the user is back, then ask again.
+# Returns 1 only when the user gives up (or there is no terminal to ask on).
+root_ready() {
+  (( EUID == 0 )) && return 0
+  sudo -n true 2>/dev/null && return 0
+  local a
+  while :; do
+    sudo -v && return 0
+    # No terminal (or --no): nobody to wait for.
+    [[ ${CHROMARCHY_ASSUME:-} != no ]] && { : </dev/tty; } 2>/dev/null || return 1
+    {
+      printf '\a\n%s' "$C_R$C_B"
+      printf '%s\n' \
+        '################################################################' \
+        '##                                                            ##' \
+        '##   WARNING: sudo did not get your password.                 ##' \
+        '##   Nothing has been installed yet, and your build is kept.  ##' \
+        '##                                                            ##' \
+        '################################################################'
+      printf '%s\n' "$C_N"
+      printf 'This prompt does not time out. Press Enter to try sudo again\n'
+      printf 'and continue where you left off, or type q and Enter to stop. '
+    } >/dev/tty
+    read -r a </dev/tty || return 1
+    [[ $a == [qQ]* ]] && return 1
+  done
+}
+
 # backup_file <path>: copy to <path>.chromarchy-bak.<stamp> (if it exists) and print the backup path.
 backup_file() {
   local f=$1 b
