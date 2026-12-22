@@ -440,6 +440,115 @@ run_cli screebo-fw check --json --no-save
 [[ $(fw_res "$OUT" firmware-update) == "info Could not look up"* && ! -e $FWC ]] &&
   pass "firmware: offline is info and caches nothing" || fail "firmware: offline" "$(fw_res "$OUT" firmware-update)"
 
+# --- boot-logo: the firmware's custom logo setting ------------------------------------------
+# A screebo whose NVMe disk, boot entries and variables are copied from the real machine.
+EV=/sys/firmware/efi/efivars
+GG=8be4df61-93ca-11d2-aa0d-00e098032b8c SG=8a7c3e21-4f5b-4d91-9c2e-1a3b5d7f8e90
+unhex() { local h=${1// /} i; for (( i = 0; i < ${#h}; i += 2 )); do printf '%b' "\\x${h:i:2}"; done; }
+hexf() { od -An -v -tx1 "$1" 2>/dev/null | tr -d ' \n'; }
+puthex() { mkdir -p "$(dirname "$1")"; unhex "$2" >"$1"; }
+# auto_entry FILE DEVICE-PATH: a boot entry named "D" as the firmware makes for each disk
+auto_entry() { puthex "$1" "07000000 01000000 $(printf '%02x00' $(( ${#2} / 2 ))) 44000000 $2 4eac0881119f594d850ee21a522c59b2"; }
+NVME_DP=02010c00d041030a0000000001010600000601010600000003171000010000000025385b4143c08b
+make_logo_machine() {
+  local r=$WORK/$1 d
+  cp -a "$WORK/screebo" "$r"
+  d=$r/sys/devices/pci0000:00/0000:00:06.0/0000:01:00.0/nvme/nvme0/nvme0n1
+  put "$r" "${d#"$r"}/queue/logical_block_size" 512
+  put "$r" "${d#"$r"}/nvme0n1p1/partition" 1
+  put "$r" "${d#"$r"}/nvme0n1p1/start" 2048
+  put "$r" "${d#"$r"}/nvme0n1p1/size" 204800
+  mkdir -p "$r/sys/class/block" "$r/efi/EFI"
+  ln -s "$d/nvme0n1p1" "$r/sys/class/block/nvme0n1p1"
+  auto_entry "$r$EV/Boot0001-$GG" "${NVME_DP}7fff0400"
+  auto_entry "$r$EV/Boot0003-$GG" "02010c00d041030a00000000010106000014030506000300""7fff0400"  # a USB stick
+  puthex "$r$EV/BootSplashEnable-$SG" 0700000001
+  puthex "$r$EV/BootSplashType-$SG" 0700000000
+  put "$r" /sys/firmware/acpi/bgrt/xoffset 1155
+  puthex "$r/sys/firmware/acpi/bgrt/image" "424db64b0200000000003600000028000000fa000000c8000000"
+}
+LOGO_STUBS=$WORK/stubs-logo
+cp -a "$STUBS" "$LOGO_STUBS"
+printf '#!/usr/bin/env bash\nexec "$@"\n' >"$LOGO_STUBS/sudo"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$LOGO_STUBS/chattr"
+cat >"$LOGO_STUBS/lsblk" <<'EOS'
+#!/usr/bin/env bash
+echo '{"blockdevices":[{"name":"nvme0n1","parttype":null,"partuuid":null,"mountpoints":[null],"children":[
+{"name":"nvme0n1p1","parttype":"c12a7328-f81f-11d2-ba4b-00a0c93ec93b","partuuid":"3683bcf3-a9ef-4f07-b7e5-66529331acdf","mountpoints":["/efi"]},
+{"name":"nvme0n1p5","parttype":"bc13c2ff-59e6-4262-a352-b275fd6f7172","partuuid":"10e1600b-0563-44b9-b1fc-f9b233a4d2c0","mountpoints":["/boot"]}]}]}'
+EOS
+chmod +x "$LOGO_STUBS"/{sudo,chattr,lsblk}
+logo_cli() { STUBS=$LOGO_STUBS CHROMARCHY_ASSUME=yes run_cli "$@"; }
+logo_plan() { jq -r '.[] | select(.id == "boot-logo") | "\(.group) \(.state) \(.reason)"' <<<"$OUT"; }
+
+run_cli screebo plan --json
+[[ $(logo_plan) == "not_applicable na "*"2609.0 or newer"* ]] && pass "boot-logo: not offered on firmware without the setting" ||
+  fail "boot-logo: old firmware" "$(logo_plan)"
+
+make_logo_machine logo
+L=$WORK/logo
+BMP=$L/efi/EFI/BootSplash/logo.bmp
+run_cli logo plan --json
+[[ $(logo_plan) == "tweak needed "* ]] && pass "boot-logo: an optional tweak, never a default repair" || fail "boot-logo: plan" "$(logo_plan)"
+logo_cli logo fix boot-logo
+WANT_DP=${NVME_DP}04012a000100000000080000000000000020030000000000f3bc8336efa9074fb7e566529331acdf0202
+WANT_DP+=040436005c004500460049005c0042006f006f007400530070006c006100730068005c006c006f0067006f002e0062006d00700000007fff0400
+[[ $RC == 0 && $(hexf "$L$EV/BootSplashPath-$SG") == "07000000$WANT_DP" &&
+   $(hexf "$L$EV/BootSplashType-$SG") == 0700000001 ]] &&
+  pass "boot-logo: points the firmware at the file by its full device path" ||
+  fail "boot-logo: apply (rc $RC)" "$(hexf "$L$EV/BootSplashPath-$SG") $(cat "$WORK/logo.log")"
+gzip -dc "$ROOT/fixes/boot-logo/logo-1030x500.bmp.gz" | cmp -s - "$BMP" &&
+  pass "boot-logo: a 2560-wide screen gets the large logo" || fail "boot-logo: wrong logo file"
+run_cli logo plan --json
+[[ $(logo_plan) == "applied done "* ]] && pass "boot-logo: check sees it" || fail "boot-logo: after apply" "$(logo_plan)"
+logo_cli logo revert boot-logo
+[[ $RC == 0 && ! -e $BMP && ! -e $L$EV/BootSplashPath-$SG && ! -e $WORK/logo-state/boot-logo &&
+   $(hexf "$L$EV/BootSplashType-$SG") == 0700000000 ]] &&
+  pass "boot-logo: revert restores the built-in logo" || fail "boot-logo: revert (rc $RC)" "$OUT $(cat "$WORK/logo.log")"
+
+# The owner's own custom logo comes back on revert.
+mkdir -p "$(dirname "$BMP")"; echo mine >"$BMP"
+puthex "$L$EV/BootSplashType-$SG" 0700000001
+puthex "$L$EV/BootSplashPath-$SG" "07000000${WANT_DP}"
+logo_cli logo fix boot-logo
+cmp -s <(echo mine) "$BMP" && fail "boot-logo: did not replace the present logo"
+logo_cli logo fix boot-logo  # a second run must not lose it
+logo_cli logo revert boot-logo
+[[ $(cat "$BMP") == mine && $(hexf "$L$EV/BootSplashType-$SG") == 0700000001 &&
+   $(hexf "$L$EV/BootSplashPath-$SG") == "07000000$WANT_DP" ]] &&
+  pass "boot-logo: revert brings back a logo the owner had" || fail "boot-logo: owner's logo lost" "$(head -c 60 "$BMP")"
+
+# eMMC boot areas are separate disks to the firmware; only controller 0 is the drive.
+make_logo_machine logo-emmc
+E=$WORK/logo-emmc PCI=02010c00d041030a00000000010106000006010106000000
+for n in 0 1 2; do auto_entry "$E$EV/Boot000$n-$GG" "${PCI}031d050000010508000${n}0000007fff0400"; done
+logo_cli logo-emmc fix boot-logo
+[[ $(hexf "$E$EV/BootSplashPath-$SG") == "07000000${PCI}031d0500000105080000000000""04012a00"* ]] &&
+  pass "boot-logo: eMMC uses the user area" || fail "boot-logo: eMMC" "$(hexf "$E$EV/BootSplashPath-$SG") $(cat "$WORK/logo-emmc.log")"
+
+# Two entries fit the disk: do not guess. Copy the file, print the steps, change no setting.
+make_logo_machine logo-manual
+M=$WORK/logo-manual
+auto_entry "$M$EV/Boot0008-$GG" "${NVME_DP%8b}8c7fff0400"
+logo_cli logo-manual fix boot-logo
+[[ $RC == 0 && -s $M/efi/EFI/BootSplash/logo.bmp && ! -e $M$EV/BootSplashPath-$SG &&
+   $(hexf "$M$EV/BootSplashType-$SG") == 0700000000 && $OUT == *"Boot Splash Settings"* ]] &&
+  pass "boot-logo: unsure of the disk, it copies the file and prints the steps" || fail "boot-logo: fallback (rc $RC)" "$OUT"
+run_cli logo-manual plan --json
+[[ $(logo_plan) == *"To finish: "* ]] && pass "boot-logo: plan repeats the steps left" || fail "boot-logo: fallback plan" "$(logo_plan)"
+
+# edk2's decoder wants: BMP, 40-byte header, 24-bit, uncompressed, exact sizes, at most 4 MiB.
+for f in "$ROOT"/fixes/boot-logo/*.bmp.gz; do
+  n=$(basename "$f" .bmp.gz); gzip -dc "$f" >"$WORK/logo.bmp"
+  u32() { od -An -tu4 -j"$1" -N4 "$WORK/logo.bmp" | tr -d ' '; }
+  size=$(wc -c <"$WORK/logo.bmp")
+  row=$(( ($(u32 18) * 3 + 3) & ~3 ))  # rows are padded to 4 bytes
+  [[ $(head -c2 "$WORK/logo.bmp") == BM && $(u32 2) == "$size" && $(u32 10) == 54 && $(u32 14) == 40 &&
+     "logo-$(u32 18)x$(u32 22)" == "$n" && $(u32 26) == $(( 1 + 24 * 65536 )) && $(u32 30) == 0 &&
+     $(( row * $(u32 22) + 54 )) == "$size" ]] && (( size <= 4194304 )) &&
+    pass "boot-logo: $n is a BMP the firmware accepts" || fail "boot-logo: $n format"
+done
+
 # --- suspend: never slept this boot ------------------------------------------------------
 cp -a "$WORK/screebo" "$WORK/screebo-nosleep"
 mkdir -p "$WORK/screebo-nosleep-home"

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Copy the logo to the EFI partition and point the firmware's own logo setting at
+# it. Never writes to the flash chip or the bootloader.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+# shellcheck source=common.sh
+source "$(dirname "$0")/common.sh"
+
+splash_supported || { err "this firmware has no custom logo setting"; exit 1; }
+esp=$(find_esp) || { err "no mounted EFI partition found at /efi, /boot/efi or /boot"; exit 1; }
+IFS=$'\t' read -r part uuid mnt <<<"$esp"
+dest=$R$mnt/$LOGO_REL
+logo=$(pick_logo)
+bmp=$(mktemp)
+trap 'rm -f "$bmp"' EXIT
+gzip -dc "$FIX_DIR/$logo" >"$bmp"
+
+save_state() { # save_state <mode> <path>
+  jq --arg m "$1" --arg p "$2" --arg l "$logo" --arg d "$mnt/$LOGO_REL" \
+    --arg s "$(sha256sum "$FIX_DIR/$logo" | cut -d' ' -f1)" --arg b "$(sha256sum <"$bmp" | cut -d' ' -f1)" \
+    '. + {mode: $m, path: $p, logo: $l, dest: $d, sha256: $s, bmp_sha256: $b}' \
+    "$STATE/previous.json" >"$STATE/state.json.tmp"
+  mv "$STATE/state.json.tmp" "$STATE/state.json"
+}
+
+# Remember what was there, once: a second run must not record our own logo.
+if [[ ! -f $STATE/state.json ]]; then
+  mkdir -p "$STATE"
+  rm -f "$STATE/previous.bmp"
+  if as_root test -e "$dest"; then
+    say "-- Keeping a copy of the present $mnt/$LOGO_REL"
+    as_root cat "$dest" >"$STATE/previous.bmp"
+  fi
+  jq -n --arg e "$(splash_var Enable)" --arg t "$(splash_var Type)" --arg p "$(splash_var Path)" \
+    '{previous: {enable: $e, type: $t, path: $p}}' >"$STATE/previous.json"
+  save_state partial ""  # from here on revert has something to go by
+fi
+
+say "-- Copying the logo (${logo%.gz}) to $mnt/$LOGO_REL"
+as_root mkdir -p "$(dirname "$dest")"
+as_root cp "$bmp" "$dest"
+as_root sync -f "$dest"
+as_root cmp -s "$bmp" "$dest" || { err "the copy on the EFI partition does not match; is it full?"; exit 1; }
+
+if ! path=$(logo_device_path "$part" "$uuid"); then
+  save_state manual ""
+  say ""
+  say "${C_Y}One step is left for you.${C_N} Chromarchy could not tell how the firmware names this disk, so choose"
+  say "the logo in the firmware's own setup screen: $MANUAL_STEPS."
+  exit 0
+fi
+
+# Saved first, so that revert works even if a write below fails.
+save_state auto "$path"
+say "-- Selecting it in the firmware's settings"
+# Type last: until then the firmware keeps showing its built-in logo.
+set_splash_var Path "$path"
+set_splash_var Enable 01
+set_splash_var Type 01
+say "   The firmware shows it from the next boot, and its built-in logo if it cannot read the file."

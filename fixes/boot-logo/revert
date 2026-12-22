@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Put back the firmware's previous logo setting and file.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+# shellcheck source=common.sh
+source "$(dirname "$0")/common.sh"
+
+[[ -f $STATE/state.json ]] || { say "-- The Chromarchy boot logo is not installed"; exit 0; }
+rel=$(state_get dest)
+[[ $rel == */"$LOGO_REL" ]] || { err "unexpected logo path in $STATE/state.json"; exit 1; }
+dest=$R$rel
+find_esp >/dev/null || { err "the EFI partition is not mounted"; exit 1; }
+
+now=$(as_root sha256sum "$dest" 2>/dev/null | cut -d' ' -f1) || now=""
+if [[ -n $now && $now != "$(state_get bmp_sha256)" ]]; then
+  say "-- $rel is a different logo now, chosen after this fix; leaving it and its setting alone"
+else
+  say "-- Restoring the previous logo setting"
+  # Type first, so the firmware never points at a file that is gone.
+  set_splash_var Type "$(jq -r .previous.type "$STATE/state.json")"
+  set_splash_var Enable "$(jq -r .previous.enable "$STATE/state.json")"
+  set_splash_var Path "$(jq -r .previous.path "$STATE/state.json")"
+  if [[ -f $STATE/previous.bmp ]]; then
+    as_root cp "$STATE/previous.bmp" "$dest"
+  else
+    as_root rm -f "$dest"
+    as_root rmdir "$(dirname "$dest")" 2>/dev/null || true
+  fi
+  as_root sync -f "$(dirname "$(dirname "$dest")")"
+fi
+rm -rf "$STATE"

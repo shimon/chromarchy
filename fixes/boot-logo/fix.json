@@ -1,0 +1,14 @@
+{
+  "id": "boot-logo",
+  "title": "Chromarchy logo at power-on instead of the firmware's coreboot rabbit",
+  "feature": "system",
+  "kind": "tweak",
+  "status": "experimental",
+  "priority": 90,
+  "applies_to": {},
+  "needs_reboot": true,
+  "risk": "low",
+  "verified_on": [],
+  "description": "Uses the custom boot splash setting that MrChromebox firmware has had since 2609.0. Copies a logo sized for the screen to EFI/BootSplash/logo.bmp on the EFI partition and points the firmware's BootSplash EFI variables at it. The firmware itself is not flashed or modified, and it shows its built-in logo again if it cannot read the file. If the disk's firmware path cannot be worked out, only the file is copied and the steps to select it in the firmware's setup screen are printed. Reverting restores the previous settings and removes the file.",
+  "credits": []
+}

@@ -2,8 +2,12 @@
 """Generate the Chromarchy logo SVGs from bitmap letterforms on a 15-unit grid.
 
 An original block wordmark in the spirit of Omarchy's chunky, stepped-corner style
-(not Omarchy's artwork). Usage: python3 tools/make-logo.py <outdir>
+(not Omarchy's artwork). Usage:
+  python3 tools/make-logo.py <outdir>          the SVGs (default site/static)
+  python3 tools/make-logo.py --boot [outdir]   the firmware boot logo (default fixes/boot-logo)
 """
+import gzip
+import struct
 import sys
 from pathlib import Path
 
@@ -119,6 +123,54 @@ def svg(w, h, body, label):
             f'role="img" aria-label="{label}">{body}</svg>\n')
 
 
+def mark_cells():
+    """The mark: a block C with a terminal cursor in its mouth."""
+    c = blank(14); fill(c, 0, 0, 14, H); fill(c, S, S, 14, H - S, 0); chamfer(c, ["tl", "tr", "bl", "br"])
+    cur = blank(14); fill(cur, 9, 5, 13, 9)
+    return c, cur
+
+
+# Pixels per cell for small (1366x768), medium (1920x1080) and large (2560x1600) panels.
+BOOT_SCALES = (5, 7, 10)
+
+
+def boot_grid():
+    """Mark above wordmark as a grid of RGB cells on black, the firmware's own background."""
+    word = compose([letter(c) for c in "chromarchy"])
+    c, cur = mark_cells()
+    w, gap = len(word[0]), 8
+    g = [[(0, 0, 0)] * w for _ in range(2 * H + gap + H)]
+    left = (w - 28) // 2
+    for y in range(2 * H):
+        for x in range(28):
+            if c[y // 2][x // 2]:
+                g[y][left + x] = (0xc8, 0xcd, 0xe8)
+            elif cur[y // 2][x // 2]:
+                g[y][left + x] = (0x7a, 0xa2, 0xf7)
+    for y in range(H):
+        for x in range(w):
+            if word[y][x]:
+                g[2 * H + gap + y][x] = (0xe6, 0xe9, 0xff)
+    return g
+
+
+def bmp(grid, scale):
+    """Uncompressed 24-bit BMP with the 40-byte header, the form edk2's decoder documents."""
+    w, h = len(grid[0]) * scale, len(grid) * scale
+    pad = b"\0" * (-w * 3 % 4)
+    data = b"".join((b"".join(bytes((b, g, r)) * scale for r, g, b in row) + pad) * scale for row in reversed(grid))
+    return (struct.pack("<2sIHHI", b"BM", 54 + len(data), 0, 0, 54)
+            + struct.pack("<IiiHHIIiiII", 40, w, h, 1, 24, 0, len(data), 2835, 2835, 0, 0) + data)
+
+
+def boot(out):
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    grid = boot_grid()
+    for scale in BOOT_SCALES:
+        name = f"logo-{len(grid[0]) * scale}x{len(grid) * scale}.bmp.gz"
+        (out / name).write_bytes(gzip.compress(bmp(grid, scale), 9, mtime=0))
+
+
 def main(out):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     word = compose([letter(c) for c in "chromarchy"])
@@ -127,9 +179,7 @@ def main(out):
     (out / "chromarchy-wordmark.svg").write_text(
         svg(ww * U, H * U, f'<path fill="currentColor" fill-rule="evenodd" d="{d}"/>', "Chromarchy"))
 
-    # Mark: a block C with a terminal cursor in its mouth
-    c = blank(14); fill(c, 0, 0, 14, H); fill(c, S, S, 14, H - S, 0); chamfer(c, ["tl", "tr", "bl", "br"])
-    cur = blank(14); fill(cur, 9, 5, 13, 9)
+    c, cur = mark_cells()
     mark_c, mark_cur = outline(c, 1, 1), outline(cur, 1, 1)
     m = 16 * U
     mark = (f'<path fill="currentColor" fill-rule="evenodd" d="{mark_c}"/>'
@@ -149,4 +199,8 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "site/static")
+    args = sys.argv[1:]
+    if args[:1] == ["--boot"]:
+        boot(args[1] if len(args) > 1 else "fixes/boot-logo")
+    else:
+        main(args[0] if args else "site/static")
