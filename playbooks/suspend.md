@@ -3,7 +3,7 @@
 How to debug suspend on a Chromebook running Omarchy on MrChromebox UEFI firmware. Written for owners and their
 coding agents. Work through the steps in order and write down what you find: the report needs it.
 
-**Status of this playbook:** first draft (December 2026; screebo S0ix fix added 2026-12-20). Steps 1 to 5 are general and well tested on Intel
+**Status of this playbook:** first draft (December 2026; screebo S0ix fix added 2026-12-20, measured 2026-12-22). Steps 1 to 5 are general and well tested on Intel
 laptops. The known-issues list at the end comes mostly from community threads; entries confirmed on a Chromarchy
 board say so. Add what you learn.
 
@@ -243,6 +243,8 @@ Unconfirmed on Chromarchy boards unless a report says otherwise. Add the board a
   0. ChromeOS's build of the same line, 102.1.15.2024, loads; MrChromebox found this and posted ChromeOS's file
   ([MrChromebox/firmware#1017](https://github.com/MrChromebox/firmware/issues/1017), also seen on karis). With it:
   "Loaded GSC firmware ... r102.1.15.2024", PC10 while awake, and 99% of a 4-minute lid-closed sleep in S0ix.
+  Measured again on MrChromebox 2612.0, kernel 7.3.10: a 4.8-hour lid-closed sleep on battery used 1.2% of the
+  battery (0.26% an hour, about 0.16 W), with 99.85% of it in S0ix by the LPIT counter.
   The fix installs it under `/usr/lib/firmware/updates/i915/`, which the kernel and mkinitcpio search first;
   i915 loads from the initramfs, so the boot image must be rebuilt (Omarchy's pacman hook does it) and the
   machine rebooted. `chromarchy check` flags the bad file (`gsc-firmware` probe).
@@ -260,10 +262,16 @@ Unconfirmed on Chromarchy boards unless a report says otherwise. Add the board a
   `Setting dangerous option <name> - tainting kernel` for most i915 debug options; `sudo cat
   /sys/module/i915/parameters/<name>` shows the live value. Rebuild with `sudo omarchy-boot-rebuild` and reboot
   before measuring again.
-- **The S0ix counters:** `low_power_idle_system_residency_us` (LPIT) can hold a stale value that never moves
-  (screebo: 152333 s after 4 hours of uptime, and it reads the same before and after a sleep). Use
-  `/sys/power/suspend_stats/total_hw_sleep` and `last_hw_sleep`, which the kernel fills in per suspend from
-  `intel_pmc_core` or `amd_pmc`. `chromarchy check` does.
+- **The S0ix counters.** `/sys/power/suspend_stats/last_hw_sleep` and `total_hw_sleep` (filled in per suspend
+  by `intel_pmc_core` or `amd_pmc`) are in microseconds, and on screebo (kernel 7.3.10) the per-suspend value
+  wraps every 2^32 µs, 71.6 minutes: a 4.8-hour sleep in S0ix the whole time read 9.26 s (4 wraps + 9.26 s =
+  17189 s). They tell S0ix from no S0ix (0), which is all `chromarchy check` uses them for, but not how much on a
+  sleep longer than an hour. For that, take the difference of `low_power_idle_system_residency_us` under
+  `/sys/devices/system/cpu/cpuidle/` (LPIT, microseconds) before and after the sleep: it matched to the second.
+  It survives reboots, so only differences mean anything, and it stays still when the chip never reaches S0ix
+  (screebo with the bad GSC firmware: 152333 s, the same before and after a sleep). Best of all, measure the
+  drain: read `charge_now` (or `energy_now`) of `/sys/class/power_supply/BAT0` before and after, unplugged (a
+  charge limit can make it discharge on the charger too). None of this needs root.
 - **cros_ec `console_log` blocks.** `cat /sys/kernel/debug/cros_ec/console_log` waits for new lines forever; use
   `timeout 3 cat ...` in scripts.
 - **Desktop inhibitors:** a browser or portal holding an inhibitor lock stops sleep entirely. Check

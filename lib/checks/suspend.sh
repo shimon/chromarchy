@@ -41,9 +41,10 @@ check_suspend() {
     fi
   else
     res suspend cycle ok "Suspended and resumed ${successes} time(s) this boot"
-    # The kernel adds each suspend's hardware sleep (S0ix time, from intel_pmc_core or amd_pmc) to
-    # total_hw_sleep. Prefer it to the LPIT counter low_power_idle_system_residency_us, which on some
-    # boards holds a stale value that never moves (seen on screebo: 152333 s after 4 hours of uptime).
+    # The kernel adds each suspend's hardware sleep (S0ix time in us, from intel_pmc_core or amd_pmc) to
+    # total_hw_sleep. Prefer it to the LPIT counter low_power_idle_system_residency_us, which survives
+    # reboots, so its value alone can't tell whether this boot reached S0ix. But the per-suspend value
+    # wraps every 2^32 us (71.6 min; screebo, kernel 7.3.10), so trust only zero vs non-zero.
     local hw_total hw_last
     hw_total=$(readf /sys/power/suspend_stats/total_hw_sleep)
     hw_last=$(readf /sys/power/suspend_stats/last_hw_sleep)
@@ -55,7 +56,7 @@ check_suspend() {
         res suspend s0ix warn "The last suspend did not reach S0ix ($(( hw_total / 1000000 )) s of hardware sleep this boot in all)" \
           "S0ix works sometimes. See playbooks/suspend.md, step 4."
       else
-        res suspend s0ix ok "Reached S0ix while asleep ($(( hw_total / 1000000 )) s of hardware sleep this boot)"
+        res suspend s0ix ok "Reached S0ix while asleep ($(( hw_total / 1000000 )) s of hardware sleep this boot by the kernel's count, which can wrap on sleeps over an hour)"
       fi
     elif [[ $mode == s2idle && -n $residency ]]; then
       if [[ $residency == 0 ]]; then
