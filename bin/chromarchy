@@ -17,6 +17,8 @@ source "$CHROMARCHY_HOME/lib/check.sh"
 source "$CHROMARCHY_HOME/lib/tools.sh"
 # shellcheck source=lib/pkg.sh
 source "$CHROMARCHY_HOME/lib/pkg.sh"
+# shellcheck source=lib/firmware.sh
+source "$CHROMARCHY_HOME/lib/firmware.sh"
 # shellcheck source=lib/fixes.sh
 source "$CHROMARCHY_HOME/lib/fixes.sh"
 # shellcheck source=lib/report.sh
@@ -38,6 +40,8 @@ Usage: chromarchy [command]
   check [--json]      identify the machine and test every feature (read-only)
   plan [--json]       list the fixes for this machine (read-only)
   fix [--yes] [id..]  apply the planned repairs, or the fixes named
+  fix firmware        how to upgrade the MrChromebox firmware (prints the
+                      steps, runs none of them)
   revert <id>         undo one fix
   verify              check again and compare with the first run
   report [--yes]      write this machine's report and submit it

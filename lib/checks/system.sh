@@ -21,7 +21,16 @@ check_system() {
   fi
 
   if [[ $bios == MrChromebox* ]]; then
-    res system firmware ok "MrChromebox UEFI firmware ${bios#MrChromebox-}"
+    local fw_state fw_installed fw_latest
+    IFS=$'\x1f' read -r fw_state fw_installed fw_latest <<<"$(firmware_update "$bios" "$ID_BOARD")"
+    res system firmware ok "MrChromebox UEFI firmware ${bios#MrChromebox-}$([[ $fw_state == current ]] && echo ' (latest)')"
+    # Only ever info: older firmware is not a fault, and upgrading is the owner's call.
+    if [[ $fw_state == update ]]; then
+      res system firmware-update info "Newer MrChromebox firmware is available: ${fw_latest} (this machine has ${fw_installed})" \
+        "For the upgrade steps, run: chromarchy fix firmware"
+    elif [[ $fw_state == unknown ]]; then
+      res system firmware-update info "Could not look up the latest MrChromebox firmware (offline?)"
+    fi
   elif [[ -n $bios ]]; then
     res system firmware warn "Firmware is '${bios}', not MrChromebox UEFI" \
       "Chromarchy is built for MrChromebox's UEFI Full ROM: https://docs.mrchromebox.tech/"

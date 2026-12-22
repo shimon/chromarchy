@@ -137,6 +137,7 @@ Boards drift as kernels and Omarchy change, so reports older than 12 months stop
 | `chromarchy check [--json]` | Identify the machine and probe every feature; OK, WARN, FAIL or UNKNOWN with a hint | No, needs no root |
 | `chromarchy plan` | List matching fixes in priority order, repairs vs tweaks, reboot needs | No |
 | `chromarchy fix [--yes] [id...]` | Apply planned repairs (and chosen tweaks), then re-check | Yes, after one confirmation |
+| `chromarchy fix firmware` | Print MrChromebox's upgrade steps when `check` reports a newer release | No, never flashes or runs a step |
 | `chromarchy revert <id>` | Undo one fix | Yes |
 | `chromarchy report` | Build a report from the stored check history, ask the few questions only a human can answer, submit it | No (opens a PR) |
 | `chromarchy agent` | Hand the remaining failures to a coding agent (next section) | Through the agent |

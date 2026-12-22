@@ -42,6 +42,7 @@ Each stage is also a subcommand:
 | `chromarchy check [--json]` | Identify the board and its parts, probe every feature, print OK/WARN/FAIL with hints. The first run is saved as the baseline. | No, and never needs root |
 | `chromarchy plan [--json]` | List the fixes for this machine: repairs, experimental fixes, optional tweaks | No |
 | `chromarchy fix [--yes] [id...]` | Apply the planned repairs (or the fixes named), then re-check | Yes, after one confirmation |
+| `chromarchy fix firmware` | Print the steps to upgrade to the latest MrChromebox firmware, for you to run. `check` mentions a newer release as information only; it looks up the release number on GitHub, at most twice a day | No, it runs none of the steps |
 | `chromarchy revert <id>` | Undo one fix (`pacman -R` for packaged fixes) | Yes |
 | `chromarchy verify` | Check again and compare each feature with the baseline | No |
 | `chromarchy report` | Write your report from the baseline and the latest check, then open a pull request (with `gh`) or give you a link | No |
