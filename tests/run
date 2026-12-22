@@ -151,6 +151,10 @@ exit 1'
   stub makepkg 'echo "makepkg is disabled in tests" >&2; exit 1'
   stub gh 'echo "gh is disabled in tests" >&2; exit 1'
   stub fprintd-list 'exit 1'
+  # The only thing chromarchy check fetches: MrChromebox's release list.
+  stub curl '[[ $* == *MrChromebox/scripts/main/sources.sh* && -n ${FAKE_MRC:-} ]] || exit 6
+printf "export release_current_version=\"%s\"\ndeclare -A FW_HOTFIX=(\n\t# [screebo]=20200101\n%s\n)\n" "$FAKE_MRC" "${FAKE_HOTFIX:-}"'
+  stub modprobe 'echo ran >>"$HOME/modprobe-ran"; exit 1'
   stub rfkill 'exit 0'
   stub lsusb 'exit 0'
   stub lspci 'exit 0'
@@ -169,6 +173,7 @@ run_cli() {
     XDG_CONFIG_HOME="$WORK/$m-home/.config" \
     TERM=dumb NO_COLOR=1 LANG=C.UTF-8 \
     CHROMARCHY_SYSROOT="$WORK/$m" \
+    FAKE_MRC="${FAKE_MRC:-}" FAKE_HOTFIX="${FAKE_HOTFIX:-}" \
     CHROMARCHY_STATE="$WORK/$m-state" \
     CHROMARCHY_KEYD_DIR="$WORK/$m-keyd" \
     CHROMARCHY_KERNEL="${KERNEL:-6.19.2-arch1-1}" \
@@ -398,6 +403,42 @@ else
   [[ $(cat "$WORK/screebo.log") != *"recommended tools"* ]] && pass "tools: no warning when every tool is installed" ||
     fail "tools: warned with every tool installed" "$(cat "$WORK/screebo.log")"
 fi
+
+# --- MrChromebox firmware: newer release is info only, instructions never run anything -------
+cp -a "$WORK/screebo" "$WORK/screebo-fw"  # firmware 2603.2
+mkdir -p "$WORK/screebo-fw-home"
+FWC=$WORK/screebo-fw-home/.cache/chromarchy/mrchromebox-sources.sh
+fw_res() { jq -r --arg c "$2" '[.results[] | select(.feature == "system" and .check == $c)][0] | "\(.status) \(.message)"' <<<"$1"; }
+FAKE_MRC=2612.0 run_cli screebo-fw check --json --no-save
+[[ $(fw_res "$OUT" firmware-update) == "info Newer MrChromebox firmware is available: 2612.0 (this machine has 2603.2)" &&
+   $(fw_res "$OUT" firmware) == "ok "* ]] &&
+  pass "firmware: an older release is info, not a warning" || fail "firmware: update result" "$(fw_res "$OUT" firmware-update)"
+jq -e '.results[] | select(.check == "firmware-update") | .hint | contains("chromarchy fix firmware")' >/dev/null <<<"$OUT" &&
+  pass "firmware: the hint names chromarchy fix firmware" || fail "firmware: hint missing"
+FAKE_MRC=9999.0 run_cli screebo-fw check --json --no-save
+[[ $(fw_res "$OUT" firmware-update) == *"available: 2612.0 "* ]] && pass "firmware: the release list is cached" ||
+  fail "firmware: cache not used" "$(fw_res "$OUT" firmware-update)"
+mkdir -p "$WORK/screebo-fw/sys/module/spi_intel_pci"
+CHROMARCHY_ASSUME=yes run_cli screebo-fw fix --yes firmware
+[[ $RC == 0 && $OUT == *"Installed: 2603.2   Latest: 2612.0"* && $OUT == *"firmware-util.sh"* &&
+   $OUT == *"sudo modprobe -r spi_intel_pci"* && $OUT == *"spi_intel_pci is loaded"* ]] &&
+  pass "firmware: fix firmware prints the steps" || fail "firmware: fix firmware output (rc $RC)" "$OUT"
+[[ ! -e $WORK/screebo-fw-home/modprobe-ran && $(cat "$WORK/screebo-fw.log") != *"sudo is disabled"* &&
+   ! -e $WORK/screebo-fw-state/applied.json ]] &&
+  pass "firmware: fix --yes firmware runs no step" || fail "firmware: fix firmware ran something" "$(cat "$WORK/screebo-fw.log")"
+rm -f "$FWC"
+FAKE_MRC=2603.2 run_cli screebo-fw check --json --no-save
+[[ $(fw_res "$OUT" firmware) == "ok MrChromebox UEFI firmware 2603.2 (latest)" && $(fw_res "$OUT" firmware-update) == "null null" ]] &&
+  pass "firmware: the latest release is quiet" || fail "firmware: latest release" "$(fw_res "$OUT" firmware)"
+rm -f "$FWC"
+put "$WORK/screebo-fw" /sys/class/dmi/id/bios_date 05/17/2026
+FAKE_MRC=2603.2 FAKE_HOTFIX="[screebo]=20260601" run_cli screebo-fw check --json --no-save
+[[ $(fw_res "$OUT" firmware-update) == "info "*"available: hotfix 2026-06-01 "* ]] &&
+  pass "firmware: a newer hotfix for this board is reported" || fail "firmware: hotfix" "$(fw_res "$OUT" firmware-update)"
+rm -f "$FWC"
+run_cli screebo-fw check --json --no-save
+[[ $(fw_res "$OUT" firmware-update) == "info Could not look up"* && ! -e $FWC ]] &&
+  pass "firmware: offline is info and caches nothing" || fail "firmware: offline" "$(fw_res "$OUT" firmware-update)"
 
 # --- suspend: never slept this boot ------------------------------------------------------
 cp -a "$WORK/screebo" "$WORK/screebo-nosleep"

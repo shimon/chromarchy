@@ -234,17 +234,24 @@ cmd_verify() {
 }
 
 cmd_fix() {
-  local yes=0
+  local yes=0 firmware=0
   local -a ids=()
   while (( $# )); do
     case $1 in
       --yes | -y) yes=1 ;;
-      -h | --help) say "Usage: chromarchy fix [--yes] [id...]"; return 0 ;;
+      -h | --help) say "Usage: chromarchy fix [--yes] [id...]"
+        say "       chromarchy fix firmware   (prints the MrChromebox upgrade steps, runs none)"
+        return 0 ;;
       -*) die "fix: unknown option $1" ;;
+      firmware) firmware=1 ;;  # not a fix module: instructions only, even with --yes
       *) ids+=("$1") ;;
     esac
     shift
   done
+  if (( firmware )); then
+    firmware_instructions
+    (( ${#ids[@]} )) || return 0
+  fi
   local ident plan sel
   ident=$(identify_json)
   plan=$(plan_json "$ident")
