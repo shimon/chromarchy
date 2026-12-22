@@ -17,7 +17,8 @@
   "needs_reboot": false,
   "risk": "medium",
   "verified_on": [
-    "redrix"
+    "redrix",
+    "screebo"
   ],
   "description": "Builds libfprint with the crfpmoc driver from libfprint MR !512 (replacing Omarchy's libfprint), so fprintd can enrol and verify fingers on the ChromeOS fingerprint MCU. Building takes several minutes. After enrolling (fprintd-enroll, fprintd-verify), run 'sudo fixes/fingerprint-crfpmoc/enable-auth' to use it for sudo, polkit and the lock screen.",
   "credits": [
