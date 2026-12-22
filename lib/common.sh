@@ -25,6 +25,12 @@ head1() { printf '\n%s%s%s\n' "$C_B" "$*" "$C_N"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 readf() { cat "$R$1" 2>/dev/null; }
 exists() { [[ -e $R$1 ]]; }
+# upower_limit_supported -> true | false, or nothing when UPower does not say.
+upower_limit_supported() {
+  have busctl || return 0
+  busctl get-property org.freedesktop.UPower /org/freedesktop/UPower/devices/battery_BAT0 \
+    org.freedesktop.UPower.Device ChargeThresholdSupported 2>/dev/null | awk '$1 == "b" {print $2}' || true
+}
 
 # Interactive questions read the terminal, so they work under `curl | bash`.
 # CHROMARCHY_ASSUME=yes|no answers every question (used by --yes and tests).

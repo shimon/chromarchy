@@ -1,0 +1,22 @@
+# shellcheck shell=bash
+# pacman install script for chromebook-charge-limit-upower
+
+_restart_upower() {
+  systemctl daemon-reload >/dev/null 2>&1
+  systemctl try-restart upower.service >/dev/null 2>&1
+  return 0
+}
+
+post_install() {
+  _restart_upower
+  echo ":: chromebook-charge-limit-upower: the battery widget can now set the charge limit."
+  echo "   If the limit was already on in UPower, charging now stops at 80 %."
+}
+
+post_upgrade() {
+  _restart_upower
+}
+
+post_remove() {
+  _restart_upower
+}

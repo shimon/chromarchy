@@ -1,0 +1,28 @@
+# Make UPower see the charge limit support of ChromeOS-EC laptops, so desktop
+# battery widgets (Omarchy's power panel) can set it. UPower checks for support once
+# at startup; on SCREEBO it started 60 ms before cros-charge-control registered and
+# reported "unsupported" for the rest of the boot. This holds upower.service back
+# until the driver is there (5 seconds at most).
+
+pkgname=chromebook-charge-limit-upower
+pkgver=20261222
+pkgrel=1
+pkgdesc="Start UPower after the ChromeOS EC charge driver, so battery widgets can set the charge limit"
+arch=('any')
+url="https://github.com/shimon/chromarchy"
+license=('MIT')
+depends=('upower' 'systemd' 'bash')
+install=chromebook-charge-limit-upower.install
+source=('LICENSE'
+        'wait-for-charge-control'
+        '10-chromebook-charge-limit.conf')
+sha256sums=('cd26e2e741e41e2e4f3b3c72b640ead05de1cca4b67ed94224b9d43799411336'
+            '4a1b5f50303ef041dd8c84e7c68f997ed3ddd96b1efebbe92f3a1a7dc1c087ec'
+            '82fcb174e3ced057be3b1bfc489734f37872c414f4487464470ecd3a4711d7d4')
+
+package() {
+  install -Dm755 wait-for-charge-control "$pkgdir/usr/lib/$pkgname/wait-for-charge-control"
+  install -Dm644 10-chromebook-charge-limit.conf \
+    "$pkgdir/usr/lib/systemd/system/upower.service.d/10-chromebook-charge-limit.conf"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

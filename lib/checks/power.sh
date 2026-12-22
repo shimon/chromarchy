@@ -31,16 +31,22 @@ check_power() {
   local bat=/sys/class/power_supply/BAT0
   if exists "$bat"; then
     res charge_control battery info "Battery $(readf $bat/capacity)% ($(readf $bat/status))"
-    local end start
+    local end start widget
+    widget=$(upower_limit_supported)
     end=$(readf $bat/charge_control_end_threshold)
     start=$(readf $bat/charge_control_start_threshold)
     if [[ -n $end && $end != 100 ]]; then
       res charge_control limit ok "Charge limit active: ${start:-?}-${end}% (cros-charge-control)"
     elif [[ -n $end ]]; then
       res charge_control limit ok "Charge limit supported; charging to 100%" \
-        "Optional tweak: charge-limit stops at 80% to spare the battery."
+        "$(if [[ $widget == true ]]; then echo "To stop at 80% and spare the battery, turn on the limit in the battery widget."
+           else echo "Optional tweak: charge-limit stops at 80% to spare the battery."; fi)"
     else
       res charge_control limit unknown "No charge_control thresholds on BAT0 (cros-charge-control not loaded?)"
+    fi
+    if [[ -n $end && $widget == false ]]; then
+      res charge_control limit-widget warn "The battery widget cannot change the charge limit: UPower started before the charge driver and reports no support" \
+        "Fix available: charge-limit-upower (see chromarchy plan)."
     fi
   else
     res charge_control battery fail "No battery found (BAT0)" "See journalctl -k -b | grep -iE 'battery|sbs|acpi'"

@@ -142,7 +142,8 @@ echo "  0: HiFi"'
   stub pacman 'if [[ $1 == -Q && -n ${2:-} ]]; then case $2 in mesa) echo "mesa 1:26.0.1-1" ;; pipewire) echo "pipewire 1:1.6.0-1" ;; sof-firmware) echo "sof-firmware 2025.12-1" ;; *) echo "error: package \x27$2\x27 was not found" >&2; exit 1 ;; esac; else exit 1; fi'
   stub hyprctl 'exit 1'
   stub keyd 'case $1 in check) grep -q "^\[ids\]" "$2" ;; *) exit 0 ;; esac'
-  stub busctl '[[ $1 == get-property && -n ${FAKE_LOGIND_PROPS:-} ]] || exit 1
+  stub busctl '[[ $1 == get-property && $5 == ChargeThresholdSupported && -n ${FAKE_UPOWER_LIMIT:-} ]] && { echo "b $FAKE_UPOWER_LIMIT"; exit 0; }
+[[ $1 == get-property && -n ${FAKE_LOGIND_PROPS:-} ]] || exit 1
 for kv in $FAKE_LOGIND_PROPS; do [[ ${kv%%=*} == "$5" ]] && { printf "s \"%s\"\n" "${kv#*=}"; exit 0; }; done
 exit 1'
   stub omarchy-version 'echo 3.2.0'
@@ -179,7 +180,7 @@ run_cli() {
     CHROMARCHY_KERNEL="${KERNEL:-6.19.2-arch1-1}" \
     CHROMARCHY_UPSTREAM=chromarchy-test/does-not-exist \
     FAKE_AUDIO="${FAKE_AUDIO:-0}" FAKE_UCM="${FAKE_UCM:-0}" FAKE_LOGIND="${FAKE_LOGIND:-}" \
-    FAKE_LOGIND_PROPS="${FAKE_LOGIND_PROPS:-}" \
+    FAKE_LOGIND_PROPS="${FAKE_LOGIND_PROPS:-}" FAKE_UPOWER_LIMIT="${FAKE_UPOWER_LIMIT:-}" \
     ${CHROMARCHY_AGENT:+CHROMARCHY_AGENT="$CHROMARCHY_AGENT"} \
     ${CHROMARCHY_ASSUME:+CHROMARCHY_ASSUME="$CHROMARCHY_ASSUME"} \
     "$CLI" "$@" </dev/null 2>"$log")
@@ -623,6 +624,21 @@ run_cli screebo-nos0ix check --json --no-save
 [[ $(gsc_res "$OUT") == "warn The GPU's media engine never idles"* ]] && pass "suspend: frozen media GT warns" ||
   fail "suspend: frozen media GT not reported" "$(gsc_res "$OUT")"
 rm -rf "$WORK/screebo-nos0ix/usr/lib/firmware" "$WORK/screebo-nos0ix/sys/class/drm/card1/gt"
+
+# --- charge limit: UPower started before the EC charge driver ----------------------------
+limit_widget() { jq -r '[.results[] | select(.check == "limit-widget")][0].status' <<<"$1"; }
+FAKE_UPOWER_LIMIT=false run_cli redrix check --json --no-save
+[[ $(limit_widget "$OUT") == warn ]] && pass "charge limit: UPower without support warns" ||
+  fail "charge limit: UPower without support not reported" "$(limit_widget "$OUT")"
+FAKE_UPOWER_LIMIT=false run_cli redrix plan --json
+jq -e '.[] | select(.id == "charge-limit-upower" and .state == "needed")' >/dev/null 2>&1 <<<"$OUT" &&
+  pass "charge limit: plan offers charge-limit-upower" || fail "charge limit: plan lacks charge-limit-upower" "$(head -c 300 <<<"$OUT")"
+FAKE_UPOWER_LIMIT=true run_cli redrix check --json --no-save
+[[ $(limit_widget "$OUT") == null ]] && pass "charge limit: UPower with support is quiet" ||
+  fail "charge limit: UPower with support still warns" "$(limit_widget "$OUT")"
+run_cli redrix check --json --no-save
+[[ $(limit_widget "$OUT") == null ]] && pass "charge limit: no answer from UPower is quiet" ||
+  fail "charge limit: warns when UPower does not answer" "$(limit_widget "$OUT")"
 
 # --- suspend: an ELAN touchpad that may wake the system --------------------------------
 put "$WORK/screebo-nos0ix" /sys/bus/i2c/drivers/elan_i2c/i2c-ELAN0000:00/power/wakeup enabled
