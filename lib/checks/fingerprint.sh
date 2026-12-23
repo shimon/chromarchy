@@ -49,7 +49,11 @@ check_fingerprint() {
     if (( ${#off[@]} == 0 )); then
       res fingerprint pam ok "Fingerprint is on for the lock screen, sudo and app prompts"
     else
-      res fingerprint pam info "Fingerprint is off for: $(IFS=,; echo "${off[*]}" | sed 's/,/, /g')${on[*]:+ (on for: $(IFS=,; echo "${on[*]}" | sed 's/,/, /g'))}" \
+      local on_list off_list
+      printf -v on_list '%s, ' "${on[@]}"
+      printf -v off_list '%s, ' "${off[@]}"
+      if (( ${#on[@]} )); then on_list=" (on for: ${on_list%, })"; else on_list=""; fi
+      res fingerprint pam info "Fingerprint is off for: ${off_list%, }$on_list" \
         "Turn it on in Setup > Security > Fingerprint, or with a finger enrolled: sudo $CHROMARCHY_HOME/fixes/fingerprint-crfpmoc/enable-auth"
     fi
   else
