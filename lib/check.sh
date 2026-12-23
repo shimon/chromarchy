@@ -46,7 +46,7 @@ run_checks() { # -> JSON on stdout
     "$fn" || res system "$fn" unknown "Probe $fn stopped with an error" "Please report this as a Chromarchy bug."
   done
   local missing
-  missing=$(tools_missing "$ID_TAGS")
+  missing=$(tools_missing "$ID_TAGS" checks)
   if [[ -n $missing ]]; then
     res system tools info "Recommended tools missing, some checks skipped: $(cut -d'|' -f1 <<<"$missing" | sed 's/ / or /g' | paste -sd, | sed 's/,/, /g')" \
       "chromarchy tools shows why they matter and installs them"

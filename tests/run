@@ -405,6 +405,18 @@ else
     fail "tools: warned with every tool installed" "$(cat "$WORK/screebo.log")"
 fi
 
+# --- recommended tools: dmidecode is for MrChromebox's script, no check uses it --------------
+if PATH="/usr/local/bin:/usr/bin:/bin" command -v dmidecode >/dev/null; then
+  skip "tools: missing dmidecode" "this machine has dmidecode installed"
+else
+  run_cli screebo tools
+  [[ $OUT == *"[MISS] dmidecode (dmidecode)"* && $OUT == *"sudo pacman -S --needed dmidecode"* ]] &&
+    pass "tools: offers dmidecode for the firmware script" || fail "tools: dmidecode not offered" "$OUT"
+  run_cli screebo check --json --no-save
+  [[ $OUT != *dmidecode* && $(cat "$WORK/screebo.log") != *dmidecode* ]] &&
+    pass "tools: check does not warn about dmidecode" || fail "tools: check mentions dmidecode" "$(cat "$WORK/screebo.log")"
+fi
+
 # --- MrChromebox firmware: newer release is info only, instructions never run anything -------
 cp -a "$WORK/screebo" "$WORK/screebo-fw"  # firmware 2603.2
 mkdir -p "$WORK/screebo-fw-home"
@@ -421,7 +433,7 @@ FAKE_MRC=9999.0 run_cli screebo-fw check --json --no-save
   fail "firmware: cache not used" "$(fw_res "$OUT" firmware-update)"
 mkdir -p "$WORK/screebo-fw/sys/module/spi_intel_pci"
 CHROMARCHY_ASSUME=yes run_cli screebo-fw fix --yes firmware
-[[ $RC == 0 && $OUT == *"Installed: 2603.2   Latest: 2612.0"* && $OUT == *"firmware-util.sh"* &&
+[[ $RC == 0 && $OUT == *"Installed: 2603.2   Latest: 2612.0"* && $OUT == *"firmware-util.sh"* && $OUT == *"needs dmidecode"* &&
    $OUT == *"sudo modprobe -r spi_intel_pci"* && $OUT == *"spi_intel_pci is loaded"* ]] &&
   pass "firmware: fix firmware prints the steps" || fail "firmware: fix firmware output (rc $RC)" "$OUT"
 [[ ! -e $WORK/screebo-fw-home/modprobe-ran && $(cat "$WORK/screebo-fw.log") != *"sudo is disabled"* &&

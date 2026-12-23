@@ -74,6 +74,8 @@ which give `have`, `readf` (reads through `CHROMARCHY_SYSROOT`), `say`, `as_root
   If the probe runs a command from a package Omarchy may not have, guard it with `have`, report `unknown` when it
   is missing, and add the command, its package and why it is needed to `RECOMMENDED_TOOLS` in `lib/tools.sh`, so
   `check` warns about it and `chromarchy tools` offers to install it.
+  A tool that no check runs, but that a step the owner does by hand needs, gets `manual` in the last field: only
+  `chromarchy tools` lists it.
 
 ## boot-logo
 

@@ -1,29 +1,35 @@
 # shellcheck shell=bash
-# Recommended tools: commands from other packages that some checks use. When
-# one is missing, its checks are skipped (they show [ ?? ]), so chromarchy
-# warns before a check. Only "chromarchy tools" offers to install them, and
+# Recommended tools: commands from other packages that some checks use, or that
+# the owner needs for a step Chromarchy only describes. When one a check uses is
+# missing, that check is skipped (it shows [ ?? ]), so chromarchy warns before a
+# check. Only "chromarchy tools" offers to install them, and
 # only after an explicit yes at the terminal (the default is no).
 
-# One line per tool: commands|package|why|tag
+# One line per tool: commands|package|why|tag|use
 #   commands  space-separated; any one of them is enough
 #   tag       only recommended on machines with this identify tag (empty = all)
+#   use       empty = a check uses it; "manual" = no check does, so check never
+#             warns about it and only "chromarchy tools" lists it
 RECOMMENDED_TOOLS=(
   "alsaucm|alsa-utils|checks the sound card's UCM profile, without which speakers and headphones cannot be routed|"
   "amixer|alsa-utils|reads the mixer: the internal microphone switch and the speaker amp limits|"
   "pactl wpctl|libpulse|asks PipeWire which speakers, headphones and microphones it can use|"
   "vainfo|libva-utils|tests GPU video decode (VA-API)|"
   "fprintd-list|fprintd|checks that the fingerprint reader is seen and a finger is enrolled|cros_fp"
+  "dmidecode|dmidecode|MrChromebox's Firmware Utility Script stops without it (see chromarchy fix firmware)||manual"
 )
 
 TOOLS_CHECKED=0  # warn at most once per run (main -> fix -> verify checks twice)
 
-# tools_missing [TAGS] -> "commands|package|why" lines for tools not installed.
+# tools_missing [TAGS] [checks] -> "commands|package|why" lines for tools not installed.
 # TAGS is the identify tag list, space-separated; empty means skip tagged tools.
+# With "checks", only the tools that checks use.
 tools_missing() {
-  local tags=" ${1:-} " line cmds pkg why tag c found
+  local tags=" ${1:-} " only=${2:-} line cmds pkg why tag use c found
   for line in "${RECOMMENDED_TOOLS[@]}"; do
-    IFS='|' read -r cmds pkg why tag <<<"$line"
+    IFS='|' read -r cmds pkg why tag use <<<"$line"
     [[ -n $tag && $tags != *" $tag "* ]] && continue
+    [[ $only == checks && $use == manual ]] && continue
     found=0
     for c in $cmds; do have "$c" && { found=1; break; }; done
     (( found )) || printf '%s|%s|%s\n' "$cmds" "$pkg" "$why"
@@ -52,7 +58,7 @@ tools_details() {
   printf '\nInstall them with:\n  %s\n' "$(tools_install_cmd "$(tools_packages <<<"$missing")")" >&2
 }
 
-# tools_warn [TAGS]: warn about missing recommended tools. Warning only: it never
+# tools_warn [TAGS]: warn about missing recommended tools that checks use. Warning only: it never
 # asks or installs, so a check always describes the machine as it was found.
 # Output goes to stderr so --json stays clean. Never fails the caller.
 tools_warn() {
@@ -60,7 +66,7 @@ tools_warn() {
   (( TOOLS_CHECKED )) && return 0
   TOOLS_CHECKED=1
   [[ -n ${CHROMARCHY_NO_TOOLS_WARNING:-} ]] && return 0
-  missing=$(tools_missing "$tags")
+  missing=$(tools_missing "$tags" checks)
   [[ -z $missing ]] && return 0
   pkgs=$(tools_packages <<<"$missing")
   n=$(wc -w <<<"$pkgs")
@@ -80,9 +86,9 @@ tools_offer_install() {
   if ask_yn "Run this now?" n; then
     # shellcheck disable=SC2086 # one word per package
     if have pacman && as_root pacman -S --needed $pkgs; then
-      say "Installed. Run chromarchy check again to use them." >&2
+      say "Installed. Run chromarchy check again to run any checks that were skipped." >&2
     else
-      err "install did not finish; the checks that need these tools will be skipped"
+      err "install did not finish; anything that needs these tools will be skipped or stop"
     fi
   else
     say "Nothing installed." >&2
@@ -92,11 +98,11 @@ tools_offer_install() {
 # chromarchy tools: list every recommended tool, then offer to install the missing ones.
 cmd_tools() {
   [[ ${1:-} == -h || ${1:-} == --help ]] && { say "Usage: chromarchy tools"; return 0; }
-  local tags line cmds pkg why tag c found missing
+  local tags line cmds pkg why tag use c found missing
   tags=$(jq -r '.tags | join(" ")' <<<"$(identify_json)")
-  head1 "Recommended tools (some checks are skipped without them)"
+  head1 "Recommended tools (some checks and firmware updates need them)"
   for line in "${RECOMMENDED_TOOLS[@]}"; do
-    IFS='|' read -r cmds pkg why tag <<<"$line"
+    IFS='|' read -r cmds pkg why tag use <<<"$line"
     [[ -n $tag && " $tags " != *" $tag "* ]] && continue
     found=""
     for c in $cmds; do have "$c" && { found=$c; break; }; done
