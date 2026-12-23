@@ -593,7 +593,7 @@ FAKE_LOGIND_PROPS="HandleSuspendKey=suspend HandlePowerKey=ignore" run_cli scree
 [[ $(key_res "$OUT" lock-key) == "info The lock key sends KEY_SLEEP, so pressing it suspends (logind HandleSuspendKey=suspend)" ]] &&
   pass "keys: real lock key reported" || fail "keys: lock key not reported" "$(key_res "$OUT" lock-key)"
 
-# --- suspend: sleeps, but never reaches S0ix (screebo: stale LPIT counter, total_hw_sleep 0) ----
+# --- suspend: sleeps, but never reaches S0ix (screebo with the bad GSC firmware: LPIT still, total_hw_sleep 0) ----
 cp -a "$WORK/screebo" "$WORK/screebo-nos0ix"
 mkdir -p "$WORK/screebo-nos0ix-home" "$WORK/screebo-nos0ix/sys/module/intel_pmc_core"
 put "$WORK/screebo-nos0ix" /sys/power/suspend_stats/success 4
@@ -603,7 +603,7 @@ put "$WORK/screebo-nos0ix" /sys/devices/system/cpu/cpuidle/low_power_idle_system
 suspend_s0ix() { jq -r '[.results[] | select(.feature == "suspend" and .check == "s0ix")][0] | "\(.status) \(.message)"' <<<"$1"; }
 run_cli screebo-nos0ix check --json --no-save
 [[ $(suspend_s0ix "$OUT") == "fail Suspended 4 time(s), but the chip never reached S0ix"* ]] &&
-  pass "suspend: zero hardware sleep fails even with a stale LPIT counter" ||
+  pass "suspend: zero hardware sleep fails even with a non-zero LPIT counter" ||
   fail "suspend: zero hardware sleep not caught" "$(suspend_s0ix "$OUT")"
 [[ $(jq -r .features.suspend <<<"$OUT") == fail ]] && pass "suspend: no S0ix makes the feature fail" ||
   fail "suspend: feature status with no S0ix" "$(jq -r .features.suspend <<<"$OUT")"
