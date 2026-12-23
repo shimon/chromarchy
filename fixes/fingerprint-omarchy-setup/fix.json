@@ -1,0 +1,16 @@
+{
+  "id": "fingerprint-omarchy-setup",
+  "title": "Fingerprint: show the reader in Omarchy's own setup (lock screen, sudo, app prompts)",
+  "feature": "fingerprint",
+  "kind": "repair",
+  "status": "experimental",
+  "priority": 81,
+  "applies_to": {"tags": ["cros_fp"]},
+  "package_dir": "packages/chromebook-fingerprint-reader",
+  "packages": ["chromebook-fingerprint-reader"],
+  "needs_reboot": false,
+  "risk": "low",
+  "verified_on": ["redrix"],
+  "description": "Omarchy only looks for USB fingerprint readers, so on a Chromebook it hides Setup > Security > Fingerprint, the step that turns the reader on for the lock screen, sudo and app prompts. This installs the one-line file Omarchy reads for other kinds of reader. It changes no login settings itself: afterwards use that menu, or, with a finger already enrolled, run 'sudo fixes/fingerprint-crfpmoc/enable-auth'. Needs the fingerprint-crfpmoc fix first.",
+  "credits": []
+}

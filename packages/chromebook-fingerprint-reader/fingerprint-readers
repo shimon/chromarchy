@@ -1,0 +1,5 @@
+# chromebook-fingerprint-reader: tells Omarchy about the ChromeOS fingerprint reader.
+# Read by omarchy-hw-fingerprint. Each line: <file (a glob)> <what it reads when usable>.
+# The path exists only while the kernel's cros_ec drivers have the fingerprint MCU,
+# whichever bus it is on (SPI on Intel boards, UART on some AMD ones).
+/sys/class/chromeos/cros_fp/device/modalias platform:cros-ec-dev

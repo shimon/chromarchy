@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+# Needed when the driver is installed but Omarchy doesn't see the reader. Read-only.
+set -euo pipefail
+# shellcheck source=../../lib/fixlib.sh
+source "$CHROMARCHY_HOME/lib/fixlib.sh"
+
+if ! have omarchy-hw-fingerprint; then
+  echo "This Omarchy has no fingerprint setup"
+  exit 2
+fi
+if omarchy-hw-fingerprint; then
+  echo "Omarchy sees the fingerprint reader"
+  exit 0
+fi
+if ! have pacman || ! pacman -Q libfprint-crfpmoc >/dev/null 2>&1; then
+  echo "Install the driver first: chromarchy fix fingerprint-crfpmoc"
+  exit 2
+fi
+if pkg_all_current "$(fix_json .package_dir)" chromebook-fingerprint-reader; then
+  echo "chromebook-fingerprint-reader is installed, but Omarchy still doesn't see the reader"
+else
+  echo "Omarchy doesn't see the reader, so it hides Setup > Security > Fingerprint"
+fi
+exit 1

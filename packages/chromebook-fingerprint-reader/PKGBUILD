@@ -1,0 +1,23 @@
+# Tell Omarchy that a Chromebook's fingerprint reader is there. omarchy-hw-fingerprint
+# only looks at USB, and the ChromeOS fingerprint MCU is on SPI or UART, so Omarchy hides
+# Setup > Security > Fingerprint and its setup stops with "No fingerprint sensor detected".
+# It also reads /usr/share/omarchy-platform/fingerprint-readers, which this installs.
+# Depends on the driver, so Omarchy never offers a reader that fprintd can't use.
+
+pkgname=chromebook-fingerprint-reader
+pkgver=20261222
+pkgrel=1
+pkgdesc="Show the ChromeOS fingerprint reader in Omarchy's fingerprint setup"
+arch=('any')
+url="https://github.com/shimon/chromarchy"
+license=('MIT')
+depends=('libfprint-crfpmoc')
+source=('LICENSE'
+        'fingerprint-readers')
+sha256sums=('cd26e2e741e41e2e4f3b3c72b640ead05de1cca4b67ed94224b9d43799411336'
+            'bf8bdea1ea9bf8d1f02ded0be1efce1afe1c3f596708f65f694e43ebb2a4516a')
+
+package() {
+  install -Dm644 fingerprint-readers "$pkgdir/usr/share/omarchy-platform/fingerprint-readers"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
