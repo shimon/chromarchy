@@ -83,6 +83,9 @@ Chromarchy does not flash firmware. These are the steps to run yourself:
 
      cd; curl -LOf https://mrchromebox.tech/firmware-util.sh && sudo bash firmware-util.sh
 
+   The script needs dmidecode. If you do not have it, "chromarchy tools" offers
+   to install it.
+
 3. Choose "Install/Update UEFI (Full ROM) Firmware" and follow the prompts.
    To keep a copy of what you have now, use the menu's firmware backup first.
 
