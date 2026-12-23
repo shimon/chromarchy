@@ -2,11 +2,10 @@
 # Chromarchy (from omarchy-redrix): turn on fingerprint authentication for sudo, polkit prompts
 # and the Omarchy lock screen, once a finger is enrolled and verified.
 #
-# This makes the same PAM changes as Omarchy's omarchy-setup-security-fingerprint,
-# so omarchy-remove-security-fingerprint still undoes them. It skips that
-# script's two steps that fail on ChromeOS FPMCU readers: its reader check (USB only; the
-# FPMCU is on SPI) and its libfprint-git install (no ChromeOS driver; it would
-# replace libfprint-crfpmoc).
+# For a finger enrolled with fprintd-enroll. Omarchy's own setup (Setup > Security >
+# Fingerprint, shown once the fingerprint-omarchy-setup fix is installed) does the same
+# after enrolling a finger itself. This makes the same PAM changes, so
+# omarchy-remove-security-fingerprint undoes them too.
 #
 # Usage: sudo fixes/fingerprint-crfpmoc/enable-auth   (or with pkexec)
 

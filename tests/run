@@ -405,6 +405,33 @@ else
     fail "tools: warned with every tool installed" "$(cat "$WORK/screebo.log")"
 fi
 
+# --- fingerprint: Omarchy only shows its setup for readers it knows --------------------------
+FPS=$WORK/stubs-fp
+cp -R "$STUBS" "$FPS"
+FP_STUBS_SAVED=$STUBS
+STUBS=$FPS
+sed -i 's/case \$2 in mesa)/case $2 in libfprint-crfpmoc) echo "libfprint-crfpmoc 1.94.100-5" ;; mesa)/' "$FPS/pacman"
+stub_fp() { printf '#!/usr/bin/env bash\n%s\n' "$2" >"$FPS/$1"; chmod +x "$FPS/$1"; }
+stub_fp fprintd-list 'printf "Fingerprints for user x on ChromeOS Fingerprint Match-on-Chip (press):\n - #0: right-index-finger\n"'
+stub_fp omarchy-hw-fingerprint 'exit 1'
+fp_res() { jq -r --arg c "$1" '[.results[] | select(.feature == "fingerprint" and .check == $c)][0] | "\(.status) \(.message)"' <<<"$OUT"; }
+fp_state() { jq -r '.[] | select(.id == "fingerprint-omarchy-setup") | .state' <<<"$OUT"; }
+run_cli redrix check --json --no-save
+[[ $(fp_res omarchy) == "warn "* ]] && pass "fingerprint: warns when Omarchy doesn't see the reader" ||
+  fail "fingerprint: omarchy result" "$(fp_res omarchy)"
+[[ $(fp_res pam) == "info Fingerprint is off for: lock screen, sudo, app prompts" ]] &&
+  pass "fingerprint: names the logins it is off for" || fail "fingerprint: pam result" "$(fp_res pam)"
+run_cli redrix plan --json
+[[ $(fp_state) == needed ]] && pass "fingerprint: plan offers fingerprint-omarchy-setup" ||
+  fail "fingerprint: fingerprint-omarchy-setup state" "$(fp_state)"
+stub_fp omarchy-hw-fingerprint 'exit 0'
+run_cli redrix check --json --no-save
+[[ $(fp_res omarchy) == "ok "* ]] && pass "fingerprint: ok once Omarchy sees the reader" ||
+  fail "fingerprint: omarchy result" "$(fp_res omarchy)"
+run_cli redrix plan --json
+[[ $(fp_state) == "done" ]] && pass "fingerprint: setup fix not needed then" || fail "fingerprint: state" "$(fp_state)"
+STUBS=$FP_STUBS_SAVED
+
 # --- MrChromebox firmware: newer release is info only, instructions never run anything -------
 cp -a "$WORK/screebo" "$WORK/screebo-fw"  # firmware 2603.2
 mkdir -p "$WORK/screebo-fw-home"

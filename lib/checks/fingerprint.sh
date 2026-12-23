@@ -31,10 +31,26 @@ check_fingerprint() {
     else
       res fingerprint enrolled info "fprintd not installed (sudo pacman -S fprintd)"
     fi
-    if grep -qs pam_fprintd.so /etc/pam.d/sudo; then
-      res fingerprint pam ok "Fingerprint enabled for sudo"
+    # Omarchy hides its fingerprint setup unless this finds a reader; it only looks at USB
+    # and at what chromebook-fingerprint-reader installs.
+    if have omarchy-hw-fingerprint; then
+      if omarchy-hw-fingerprint; then
+        res fingerprint omarchy ok "Omarchy sees the reader (menu: Setup > Security > Fingerprint)"
+      else
+        res fingerprint omarchy warn "Omarchy doesn't see the reader, so its menu has no fingerprint setup" \
+          "Fix: chromarchy fix fingerprint-omarchy-setup"
+      fi
+    fi
+    # Which logins use it. Off is a choice, so never a warning.
+    local -a on=() off=()
+    if grep -qs pam_fprintd.so "$R/etc/pam.d/omarchy-lock-fingerprint"; then on+=("lock screen"); else off+=("lock screen"); fi
+    if grep -qs pam_fprintd.so "$R/etc/pam.d/sudo"; then on+=("sudo"); else off+=("sudo"); fi
+    if grep -qs pam_fprintd.so "$R/etc/pam.d/polkit-1"; then on+=("app prompts"); else off+=("app prompts"); fi
+    if (( ${#off[@]} == 0 )); then
+      res fingerprint pam ok "Fingerprint is on for the lock screen, sudo and app prompts"
     else
-      res fingerprint pam info "Fingerprint not enabled for sudo or the lock screen"
+      res fingerprint pam info "Fingerprint is off for: $(IFS=,; echo "${off[*]}" | sed 's/,/, /g')${on[*]:+ (on for: $(IFS=,; echo "${on[*]}" | sed 's/,/, /g'))}" \
+        "Turn it on in Setup > Security > Fingerprint, or with a finger enrolled: sudo $CHROMARCHY_HOME/fixes/fingerprint-crfpmoc/enable-auth"
     fi
   else
     res fingerprint driver fail "No driver for the ChromeOS fingerprint reader (stock libfprint lacks it)" \
