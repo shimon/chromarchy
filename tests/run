@@ -728,6 +728,8 @@ rm -rf "$CO/.git/hooks"
 gco() { git -C "$CO" -c user.name=t -c user.email=t@example.invalid "$@"; }
 # A fresh root commit: CI checks out a shallow clone, which can't be pushed to the test origin.
 gco checkout -q --orphan test-main >/dev/null 2>&1
+# The owner's own saved fixes are not part of the test.
+gco branch -q -D my-fixes >/dev/null 2>&1
 gco add -A >/dev/null 2>&1
 gco commit -qm "test base" >/dev/null 2>&1
 gco branch -q -D main >/dev/null 2>&1
