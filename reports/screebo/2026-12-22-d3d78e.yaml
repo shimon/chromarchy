@@ -27,7 +27,7 @@ features:
   speakers:     { status: fixed_by_chromarchy, fixes: ["audio-sof-mtl"] }
   headphones:   { status: fixed_by_hacking }
   microphone:   { status: fixed_by_hacking }
-  suspend:      { status: works_out_of_box }
+  suspend:      { status: fixed_by_chromarchy, fixes: ["gpu-gsc-firmware-mtl"] }
   gpu_video:    { status: works_out_of_box }
   bluetooth:    { status: works_out_of_box }
   touchscreen:  { status: not_present }
